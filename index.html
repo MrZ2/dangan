@@ -1,0 +1,2299 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>档案管理系统 v3</title>
+<style>
+:root{--primary:#1677ff;--bg:#f5f5f5;--border:#f0f0f0;--text:#262626;--text-secondary:#8c8c8c;--sider-bg:#001529;--success:#52c41a;--radius:8px}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-size:14px;color:var(--text);background:var(--bg)}
+#app{height:100vh;overflow:hidden}
+.layout{display:flex;height:100%}
+.sider{width:260px;background:var(--sider-bg);flex-shrink:0;display:flex;flex-direction:column;transition:width .25s;overflow:hidden}
+.sider.collapsed{width:64px}
+.sider.collapsed .logo-text,.sider.collapsed .m-label,.sider.collapsed .m-arrow,.sider.collapsed .subs{display:none}
+.sider.collapsed .m-item{justify-content:center;padding:0 12px}
+.sider.collapsed .logo{justify-content:center;padding:0}
+.logo{height:64px;display:flex;align-items:center;gap:10px;color:#fff;font-size:16px;font-weight:700;letter-spacing:1px;border-bottom:1px solid rgba(255,255,255,.08);padding:0 24px;flex-shrink:0}
+.logo-icon{width:34px;height:34px;background:var(--primary);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.logo-text{white-space:nowrap}
+.smenu{flex:1;overflow-y:auto;overflow-x:hidden;padding:6px 0}
+.smenu::-webkit-scrollbar{width:4px}
+.smenu::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:2px}
+.m-group{margin-bottom:1px}
+.m-item{display:flex;align-items:center;padding:10px 24px;color:rgba(255,255,255,.65);cursor:pointer;transition:.15s;white-space:nowrap;user-select:none;gap:10px;margin:2px 8px;border-radius:6px}
+.m-item:hover{color:#fff;background:rgba(255,255,255,.06)}
+.m-item.sel{color:#fff;background:var(--primary)}
+.m-icon{width:18px;height:18px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:15px}
+.m-label{flex:1;font-size:14px}
+.m-arrow{font-size:10px;transition:transform .2s;opacity:.6}
+.m-arrow.open{transform:rotate(90deg)}
+.subs{overflow:hidden;max-height:0;transition:max-height .3s ease}
+.subs.open{max-height:1200px}
+.s-item{display:flex;align-items:center;padding:8px 24px 8px 58px;color:rgba(255,255,255,.5);cursor:pointer;font-size:13px;transition:.15s;white-space:nowrap;gap:10px}
+.s-item:hover{color:#fff;background:rgba(255,255,255,.04)}
+.s-item.sel{color:#fff;background:rgba(22,119,255,.2)}
+.s-dot{width:5px;height:5px;min-width:5px;border-radius:50%;background:currentColor;opacity:.5}
+.main{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+.header{height:56px;background:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 24px;box-shadow:0 1px 2px rgba(0,0,0,.03);flex-shrink:0}
+.h-left{display:flex;align-items:center;gap:16px;min-width:0}
+.h-right{display:flex;align-items:center;gap:20px;flex-shrink:0}
+.h-btn{width:36px;height:36px;display:flex;align-items:center;justify-content:center;border:none;background:transparent;cursor:pointer;border-radius:6px;font-size:18px;color:var(--text-secondary);transition:.15s}
+.h-btn:hover{background:rgba(0,0,0,.04);color:var(--text)}
+.avatar{width:34px;height:34px;border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:500;cursor:pointer}
+.breadcrumb{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--text-secondary);white-space:nowrap}
+.breadcrumb b{color:var(--text);font-weight:500}
+.content{flex:1;min-height:0;overflow:auto;padding:24px;background:var(--bg)}
+.ph-wrap{display:flex;align-items:center;justify-content:center;min-height:calc(100vh - 170px)}
+.ph-box{text-align:center;color:var(--text-secondary)}
+.ph-box .ph-icon{font-size:56px;margin-bottom:16px;opacity:.25}
+.ph-box .ph-t{font-size:18px;font-weight:500;margin-bottom:8px;color:var(--text)}
+.ph-box .ph-d{font-size:14px}
+.page-t{font-size:18px;font-weight:600;color:#1a1a1a;margin-bottom:16px}
+.btn{display:inline-flex;align-items:center;gap:5px;padding:6px 15px;border-radius:6px;font-size:13px;cursor:pointer;border:1px solid #d9d9d9;background:#fff;color:var(--text);transition:.15s;white-space:nowrap;font-family:inherit}
+.btn:hover{border-color:var(--primary);color:var(--primary)}
+.btn-p{background:var(--primary);border-color:var(--primary);color:#fff}
+.btn-p:hover{background:#4096ff;color:#fff}
+.btn-d{border-color:#ffccc7;color:#ff4d4f}
+.btn-d:hover{background:#fff1f0}
+.btn-s{padding:3px 10px;font-size:12px}
+.btn-xs{padding:1px 6px;font-size:11px}
+.btn-l{background:transparent;border:none;color:var(--primary);padding:2px 8px;cursor:pointer;font-family:inherit;font-size:13px;border-radius:4px}
+.btn-l:hover{background:#e6f4ff}
+.btn-l.danger{color:#ff4d4f}
+.btn-l.danger:hover{background:#fff1f0}
+.tag{display:inline-block;padding:1px 8px;border-radius:4px;font-size:12px;font-weight:500}
+.tag-b{background:#e6f4ff;color:var(--primary)}
+.tag-g{background:#f6ffed;color:#52c41a}
+.tag-o{background:#fffbe6;color:#d48806}
+.tag-r{background:#fff1f0;color:#ff4d4f}
+.tag-w{background:#fafafa;color:#8c8c8c}
+.tag-p{background:#f9f0ff;color:#722ed1}
+.toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.search-box{display:flex;align-items:center;border:1px solid #d9d9d9;border-radius:6px;overflow:hidden;background:#fff;transition:.15s}
+.search-box:focus-within{border-color:var(--primary);box-shadow:0 0 0 2px rgba(22,119,255,.12)}
+.search-box input{border:none;outline:none;padding:6px 10px;font-size:13px;width:180px;font-family:inherit}
+.search-box button{border:none;background:transparent;padding:6px 10px;cursor:pointer;color:var(--text-secondary);font-size:14px}
+.fg{margin-bottom:14px}
+.fl{display:block;margin-bottom:5px;font-size:13px;font-weight:500}
+.req{color:#ff4d4f;margin-left:2px}
+.fi,.fs,.ft{width:100%;padding:7px 11px;border:1px solid #d9d9d9;border-radius:6px;font-size:13px;font-family:inherit;outline:none;transition:.15s;background:#fff}
+.fi:focus,.fs:focus,.ft:focus{border-color:var(--primary);box-shadow:0 0 0 2px rgba(22,119,255,.12)}
+.fs{appearance:none;cursor:pointer;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12'%3E%3Cpath d='M3 5l3 3 3-3' fill='none' stroke='%23999' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 10px center;padding-right:32px}
+.ft{min-height:70px;resize:vertical}
+.fi-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fi-row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.section-title{font-size:14px;font-weight:600;color:var(--primary);margin:18px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.45);z-index:1000;display:flex;justify-content:flex-end}
+.overlay.hide{display:none}
+.drawer{width:640px;max-width:100%;background:#fff;height:100%;overflow-y:auto;padding:24px;animation:slideIn .25s}
+.drawer-lg{width:800px}
+@keyframes slideIn{from{transform:translateX(40px);opacity:0}to{transform:translateX(0);opacity:1}}
+.d-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+.d-head h3{font-size:16px;font-weight:600}
+.d-close{width:32px;height:32px;border:none;background:transparent;cursor:pointer;font-size:18px;color:var(--text-secondary);border-radius:4px}
+.d-close:hover{background:var(--bg)}
+.d-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:24px;padding-top:16px;border-top:1px solid var(--border)}
+table{width:100%;border-collapse:collapse}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--border);font-size:13px}
+th{background:#fafafa;font-weight:600;color:var(--text-secondary);white-space:nowrap}
+tr:hover td{background:#fafafa}
+.td-r{text-align:right}
+.td-c{text-align:center}
+.td-nw{white-space:nowrap}
+.desc-tbl td{padding:9px 14px;border:1px solid var(--border)}
+.desc-tbl .dl{background:#fafafa;color:var(--text-secondary);width:110px;font-weight:500}
+.table-wrap{overflow-x:auto}
+.stat-row{display:flex;gap:16px;margin-bottom:20px;flex-wrap:wrap}
+.stat-card{flex:1;min-width:160px;background:#fff;border-radius:8px;padding:16px 18px;display:flex;align-items:center;gap:12px;box-shadow:0 1px 2px rgba(0,0,0,.03);cursor:default}
+.sc-icon{width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.sc-num{font-size:24px;font-weight:700;line-height:1.2}
+.sc-label{font-size:13px;color:var(--text-secondary)}
+.sc-blue .sc-icon{background:#e6f4ff;color:var(--primary)}
+.sc-blue .sc-num{color:var(--primary)}
+.sc-green .sc-icon{background:#f6ffed;color:#52c41a}
+.sc-green .sc-num{color:#52c41a}
+.sc-orange .sc-icon{background:#fffbe6;color:#d48806}
+.sc-orange .sc-num{color:#d48806}
+.pagination{display:flex;justify-content:flex-end;align-items:center;gap:4px;padding:12px 0}
+.pg-item{width:32px;height:32px;display:flex;align-items:center;justify-content:center;border:1px solid #d9d9d9;border-radius:4px;font-size:13px;cursor:pointer;background:#fff;font-family:inherit}
+.pg-item:hover{border-color:var(--primary);color:var(--primary)}
+.pg-item.pg-active{background:var(--primary);border-color:var(--primary);color:#fff}
+.pg-info{font-size:13px;color:var(--text-secondary);margin-right:8px}
+.toast{position:fixed;top:24px;left:50%;transform:translateX(-50%);background:#fff;padding:10px 24px;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.15);z-index:9999;font-size:14px;border-left:3px solid #52c41a;animation:toastFadeIn .2s}
+@keyframes toastFadeIn{from{opacity:0;transform:translateX(-50%) translateY(-8px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+.text-muted{color:var(--text-secondary);font-size:12px}
+.switch-wrap{position:relative;display:inline-block;width:40px;height:22px;cursor:pointer}
+.switch-slider{position:absolute;top:0;left:0;right:0;bottom:0;background:#ccc;border-radius:22px;transition:.2s}
+.switch-slider:before{content:'';position:absolute;height:16px;width:16px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.2s}
+.switch-slider.on{background:#52c41a}
+.switch-slider.on:before{transform:translateX(18px)}
+.card{background:#fff;border-radius:var(--radius);padding:24px;margin-bottom:16px;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+.card-hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+.card-hd h3{font-size:16px;font-weight:600}
+.col-settings{position:relative;display:inline-block}
+.col-popover{display:none;position:absolute;top:100%;right:0;margin-top:8px;background:#fff;border-radius:8px;box-shadow:0 6px 16px rgba(0,0,0,.12);z-index:100;min-width:200px;padding:8px 0}
+.col-popover.show{display:block}
+.import-steps{display:flex;align-items:center;margin-bottom:24px;padding:0 20px}
+.import-steps .is-step{display:flex;align-items:center;gap:8px;flex:1}
+.import-steps .is-num{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;background:#f0f0f0;color:#999;flex-shrink:0}
+.import-steps .is-step.active .is-num{background:var(--primary);color:#fff}
+.import-steps .is-step.done .is-num{background:#52c41a;color:#fff}
+.import-steps .is-txt{font-size:13px;white-space:nowrap}
+.import-steps .is-line{flex:1;height:2px;background:#f0f0f0;margin:0 4px}
+.import-steps .is-step.done .is-line{background:var(--primary)}
+.mode-cards{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px}
+.mode-card{border:2px solid #d9d9d9;border-radius:8px;padding:24px 20px;cursor:pointer;text-align:center;transition:.2s}
+.mode-card:hover{border-color:var(--primary)}
+.mode-card.selected{border-color:var(--primary);background:#e6f4ff}
+.upload-zone{border:2px dashed #d9d9d9;border-radius:6px;padding:16px;text-align:center;transition:.2s;background:#fafafa;cursor:pointer}
+.upload-zone:hover{border-color:var(--primary);background:#e6f4ff}
+.import-result{text-align:center;padding:40px}
+.import-result .ir-icon{font-size:56px;margin-bottom:12px}
+.import-result .ir-num{font-size:28px;font-weight:700;color:var(--success)}
+.split{display:flex;gap:16px}
+.split-L{width:320px;flex-shrink:0}
+.split-R{flex:1;min-width:0}
+.sticky-col{position:sticky;right:0;background:#fff;z-index:2}
+.sticky-col th{position:sticky;right:0;background:#fafafa;z-index:3;box-shadow:-2px 0 4px rgba(0,0,0,.05)}</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+// ===== Menu Data =====
+const MENUS = [
+  {k:'dashboard', icon:'📊', l:'数据看板', s:[]},
+  {k:'approval',  icon:'✅', l:'流程审批', s:[]},
+  {k:'archives',  icon:'📁', l:'档案管理', s:[
+    {k:'archives-ledger', l:'档案台账'},
+    {k:'archives-upload', l:'批量上传档案'}
+  ]},
+  {k:'receiving', icon:'📥', l:'档案接收', s:[
+    {k:'receiving-pre',    l:'预归档文件'},
+    {k:'receiving-create', l:'接收建档'},
+    {k:'receiving-group',  l:'档案组卷'}
+  ]},
+  {k:'warehouse', icon:'🏭', l:'库房管理', s:[
+    {k:'warehouse-storage',    l:'案库管理'},
+    {k:'warehouse-box',        l:'档案盒管理'},
+    {k:'warehouse-inbound',    l:'入库单'},
+    {k:'warehouse-outbound',   l:'出库单'},
+    {k:'warehouse-shelving',   l:'上架单'},
+    {k:'warehouse-unshelving', l:'下架单'},
+    {k:'warehouse-compact',    l:'密集柜信息'},
+    {k:'warehouse-temp',       l:'温湿度登记'},
+    {k:'warehouse-access',     l:'人员出入库登记'}
+  ]},
+  {k:'borrowing', icon:'📖', l:'档案借阅', s:[
+    {k:'borrowing-pending',    l:'借阅待处置'},
+    {k:'borrowing-apply',      l:'借阅申请'},
+    {k:'borrowing-electronic', l:'电子借阅'},
+    {k:'borrowing-physical',   l:'实物借阅'},
+    {k:'borrowing-return',     l:'档案归还'},
+    {k:'borrowing-search',     l:'借阅查询'}
+  ]},
+  {k:'search',   icon:'🔍', l:'综合查询', s:[]},
+  {k:'reports',  icon:'📈', l:'统计报表', s:[]},
+  {k:'config',   icon:'⚙️', l:'基础配置', s:[
+    {k:'config-fonds', l:'全宗管理'},
+    {k:'config-sec', l:'密级设置'},
+    {k:'config-cat', l:'类目管理'}
+  ]},
+  {k:'permission', icon:'🛡️', l:'权限管理', s:[
+    {k:'permission-company', l:'公司管理'},
+    {k:'permission-dept',    l:'部门管理'},
+    {k:'permission-user',    l:'用户管理'},
+    {k:'permission-role',    l:'角色管理'}
+  ]},
+  {k:'logs', icon:'📋', l:'操作日志', s:[]}
+];
+
+
+
+// ===== Mock Data: Archive Ledger =====
+var LEDGER = [
+  {sn:'LS-2025-0001',code:'DA-2025-001',year:'2025',title:'2025年度党群工作文件汇编',secLv:'内部',copies:3,cat1:'文书档案',cat2:'党群工作类',respPerson:'张立',respDept:'党群工作部',transferPerson:'李明',transferDept:'党群工作部',fileDate:'2025-03-10',receiveDate:'2025-03-15',pages:156,summary:'包含2025年度党群工作相关文件、会议纪要、活动记录等材料',fondsNo:'Z001',fondsName:'XX集团全宗',whName:'主档案库房',whNo:'KF-001',caseNo:'AJ-2025-0001',caseName:'2025年度党群工作文件汇编',seqNo:'001',borrowStatus:'在库',borrower:'-',preserveStatus:'正常',destroyTime:'-',checkResult:'合格',checkTime:'2025-03-16',submitter:'张立',submitTime:'2025-03-16 10:30',updateTime:'2025-06-20 14:00',files:[{name:'党群工作年度总结.pdf',summary:'2025年度党群工作总结报告',type:'PDF'},{name:'党委会议纪要2025Q1.docx',summary:'第一季度党委会议纪要',type:'DOCX'}]},
+  {sn:'LS-2025-0002',code:'DA-2025-002',year:'2025',title:'2025年第一季度行政发文',secLv:'公开',copies:2,cat1:'文书档案',cat2:'行政管理类',respPerson:'张立',respDept:'总经理办公室',transferPerson:'王芳',transferDept:'总经理办公室',fileDate:'2025-04-01',receiveDate:'2025-04-02',pages:88,summary:'2025年第一季度公司行政发文汇总，含通知、通报、决定等',fondsNo:'Z001',fondsName:'XX集团全宗',whName:'主档案库房',whNo:'KF-001',caseNo:'AJ-2025-0002',caseName:'2025年第一季度行政发文汇编',seqNo:'001',borrowStatus:'借出',borrower:'陈敏',preserveStatus:'正常',destroyTime:'-',checkResult:'合格',checkTime:'2025-04-03',submitter:'张立',submitTime:'2025-04-03 09:15',updateTime:'2025-04-03 09:15',files:[{name:'2025Q1行政发文汇总.docx',summary:'第一季度行政发文汇总文档',type:'DOCX'},{name:'发文登记表2025Q1.xlsx',summary:'发文登记明细表',type:'XLSX'}]},
+  {sn:'LS-2025-0003',code:'DA-2025-003',year:'2025',title:'办公楼改扩建项目档案',secLv:'内部',copies:1,cat1:'科技档案',cat2:'基建档案',respPerson:'王强',respDept:'工程管理部',transferPerson:'赵刚',transferDept:'工程管理部',fileDate:'2025-05-15',receiveDate:'2025-05-20',pages:420,summary:'办公楼改扩建项目全套档案，含设计图纸、施工记录、验收报告等',fondsNo:'Z001',fondsName:'XX集团全宗',whName:'备用档案库房',whNo:'KF-002',caseNo:'AJ-2025-0003',caseName:'办公楼改扩建项目档案全集',seqNo:'001',borrowStatus:'借出',borrower:'周明',preserveStatus:'正常',destroyTime:'-',checkResult:'合格',checkTime:'2025-05-21',submitter:'王强',submitTime:'2025-05-21 16:00',updateTime:'2025-06-25 11:00',files:[{name:'设计图纸汇总.pdf',summary:'建筑设计全套图纸',type:'PDF'},{name:'施工日志.xlsx',summary:'施工过程记录',type:'XLSX'},{name:'竣工验收报告.docx',summary:'竣工验收正式报告',type:'DOCX'}]},
+  {sn:'LS-2025-0004',code:'DA-2025-004',year:'2025',title:'2025年3月会计凭证',secLv:'机密',copies:1,cat1:'会计档案',cat2:'会计凭证',respPerson:'李芳',respDept:'财务部',transferPerson:'李芳',transferDept:'财务部',fileDate:'2025-04-05',receiveDate:'2025-04-10',pages:320,summary:'2025年3月份全部会计凭证，含记账凭证、原始凭证及附件',fondsNo:'Z001',fondsName:'XX集团全宗',whName:'财务档案专用库房',whNo:'KF-003',caseNo:'AJ-2025-0004',caseName:'2025年3月会计凭证册',seqNo:'001',borrowStatus:'在库',borrower:'-',preserveStatus:'正常',destroyTime:'-',checkResult:'合格',checkTime:'2025-04-11',submitter:'李芳',submitTime:'2025-04-11 08:30',updateTime:'2025-04-11 08:30',files:[{name:'3月记账凭证1-50号.pdf',summary:'记账凭证第1-50号',type:'PDF'},{name:'3月记账凭证51-100号.pdf',summary:'记账凭证第51-100号',type:'PDF'},{name:'3月原始凭证附件.zip',summary:'原始凭证扫描件',type:'ZIP'}]},
+  {sn:'LS-2025-0005',code:'DA-2025-005',year:'2024',title:'2024年度人事任免文件',secLv:'机密',copies:1,cat1:'人事档案',cat2:'人事管理',respPerson:'孙丽',respDept:'人力资源部',transferPerson:'孙丽',transferDept:'人力资源部',fileDate:'2024-12-20',receiveDate:'2025-01-05',pages:65,summary:'2024年度公司人事任免、岗位调整等正式文件',fondsNo:'Z001',fondsName:'XX集团全宗',whName:'主档案库房',whNo:'KF-001',caseNo:'AJ-2025-0005',caseName:'2024年度人事任免文件汇编',seqNo:'001',borrowStatus:'在库',borrower:'-',preserveStatus:'正常',destroyTime:'-',checkResult:'合格',checkTime:'2025-01-06',submitter:'孙丽',submitTime:'2025-01-06 14:00',updateTime:'2025-01-06 14:00',files:[{name:'2024任免通知汇总.pdf',summary:'任免通知文件汇总',type:'PDF'},{name:'岗位调整记录.xlsx',summary:'岗位调整明细',type:'XLSX'}]},
+  {sn:'LS-2025-0006',code:'DA-2025-006',year:'2025',title:'供应商合同汇编',secLv:'内部',copies:2,cat1:'文书档案',cat2:'行政管理类',respPerson:'周明',respDept:'采购部',transferPerson:'周明',transferDept:'采购部',fileDate:'2025-06-01',receiveDate:'2025-06-10',pages:280,summary:'2024-2025年度供应商合同、协议文件汇编',fondsNo:'Z001',fondsName:'XX集团全宗',whName:'主档案库房',whNo:'KF-001',caseNo:'AJ-2025-0006',caseName:'供应商合同汇编',seqNo:'001',borrowStatus:'在库',borrower:'-',preserveStatus:'正常',destroyTime:'-',checkResult:'合格',checkTime:'2025-06-11',submitter:'周明',submitTime:'2025-06-11 10:00',updateTime:'2025-06-11 10:00',files:[{name:'供应商合同2024.pdf',summary:'2024年度合同',type:'PDF'},{name:'供应商合同2025.pdf',summary:'2025年度合同',type:'PDF'}]}
+];
+
+var NEXT_SN = 8;
+
+function genSn(){ return 'LS-2025-'+String(NEXT_SN).padStart(4,'0'); }
+function genCode(){ return 'DA-2025-'+String(NEXT_SN).padStart(3,'0'); }
+
+// Column definitions
+var LEDGER_COLS = [
+  {key:'sn', label:'流水号', cls:'td-nw', def:true},
+  {key:'code', label:'档案号', cls:'td-nw', def:true},
+  {key:'year', label:'年度', cls:'td-nw', def:true},
+  {key:'title', label:'文件标题', cls:'', def:true},
+  {key:'secLv', label:'保密等级', cls:'td-nw', def:true},
+  {key:'copies', label:'实体份数', cls:'td-c', def:false},
+  {key:'cat1', label:'一级类目', cls:'td-nw', def:true},
+  {key:'cat2', label:'二级类目', cls:'td-nw', def:true},
+  {key:'respPerson', label:'责任人', cls:'', def:false},
+  {key:'respDept', label:'责任部门', cls:'td-nw', def:true},
+  {key:'transferPerson', label:'移交人', cls:'', def:false},
+  {key:'transferDept', label:'移交部门', cls:'td-nw', def:false},
+  {key:'fileDate', label:'文件日期', cls:'td-nw', def:true},
+  {key:'receiveDate', label:'接收日期', cls:'td-nw', def:true},
+  {key:'pages', label:'页数', cls:'td-r', def:false},
+  {key:'summary', label:'档案摘要', cls:'', def:false},
+  {key:'borrowStatus', label:'借阅状态', cls:'td-nw', def:true},
+  {key:'preserveStatus', label:'保存状态', cls:'td-nw', def:true},
+  {key:'checkResult', label:'检查结果', cls:'td-nw', def:false},
+  {key:'checkTime', label:'检查时间', cls:'td-nw', def:false},
+  {key:'submitter', label:'提交人', cls:'', def:false},
+  {key:'submitTime', label:'提交时间', cls:'td-nw', def:false}
+];
+
+// ===== Mock Data: Archive Creation Documents (建档单) =====
+var BUILD_DOCS = [
+  {id:'JD-2025-001',code:'DA-2025-101',name:'2025年下半年采购合同',cat:'文书档案',fileCount:8,status:'pending',createTime:'2025-07-01 09:00',note:'采购合同扫描件归档'},
+  {id:'JD-2025-002',code:'DA-2025-102',name:'2025年Q3财务凭证',cat:'会计档案',fileCount:15,status:'pending',createTime:'2025-07-02 10:30',note:'Q3财务凭证汇总'},
+  {id:'JD-2025-003',code:'DA-2025-103',name:'2025年设备维修记录',cat:'科技档案',fileCount:5,status:'pending',createTime:'2025-07-03 14:00',note:'设备维修档案'},
+  {id:'JD-2025-004',code:'DA-2025-104',name:'2025年新员工培训材料',cat:'人事档案',fileCount:12,status:'uploaded',createTime:'2025-07-01 08:00',note:'新员工入职培训'},
+  {id:'JD-2025-005',code:'DA-2025-105',name:'2025年安全生产检查报告',cat:'文书档案',fileCount:6,status:'uploaded',createTime:'2025-06-28 16:00',note:'安全生产检查文件'}
+];
+var NEXT_JD = 6;
+
+// ===== Mock Data: Pre-archive Files =====
+var PRE_ARCHIVE = [
+  {sn:'PA-2025-001',source:'OA系统',title:'2025年6月采购合同扫描件',year:'2025',fileDate:'2025-06-28',cat1:'文书档案',cat2:'合同协议',copies:2,submitter:'周明',submitDept:'采购部',receiveDate:'2025-06-28',status:'pending',submitTime:'2025-06-28 14:30',updateTime:'2025-06-28 14:30',files:[{name:'采购合同-供应商A.pdf',summary:'与供应商A签订的年度采购框架合同',type:'PDF'},{name:'合同附件清单.xlsx',summary:'合同附件明细清单',type:'XLSX'}]},
+  {sn:'PA-2025-002',source:'财务系统',title:'2025年Q2财务报销凭证',year:'2025',fileDate:'2025-06-27',cat1:'会计档案',cat2:'会计凭证',copies:1,submitter:'李芳',submitDept:'财务部',receiveDate:'2025-06-27',status:'pending',submitTime:'2025-06-27 10:00',updateTime:'2025-06-27 10:00',files:[{name:'Q2报销凭证汇总.pdf',summary:'第二季度报销凭证汇总表',type:'PDF'},{name:'发票扫描件.zip',summary:'发票原始扫描件压缩包',type:'ZIP'}]},
+  {sn:'PA-2025-003',source:'设备管理部',title:'2025年夏季设备巡检报告',year:'2025',fileDate:'2025-06-26',cat1:'科技档案',cat2:'设备档案',copies:1,submitter:'王强',submitDept:'设备管理部',receiveDate:'2025-06-26',status:'pending',submitTime:'2025-06-26 16:00',updateTime:'2025-06-26 16:00',files:[{name:'设备巡检报告-夏季.docx',summary:'夏季设备巡检完整报告',type:'DOCX'},{name:'设备状态记录表.xlsx',summary:'各设备运行状态记录',type:'XLSX'}]},
+  {sn:'PA-2025-004',source:'HR系统',title:'2025年新员工入职档案包',year:'2025',fileDate:'2025-06-25',cat1:'人事档案',cat2:'人事管理',copies:1,submitter:'孙丽',submitDept:'人力资源部',receiveDate:'2025-06-25',status:'done',submitTime:'2025-06-25 09:30',updateTime:'2025-06-28 08:00',files:[{name:'新员工信息汇总.pdf',summary:'上半年新入职员工信息汇总',type:'PDF'},{name:'劳动合同模板.docx',summary:'标准劳动合同模板',type:'DOCX'}]},
+  {sn:'PA-2025-005',source:'品牌部',title:'2025年上半年获奖及荣誉材料',year:'2025',fileDate:'2025-06-24',cat1:'文书档案',cat2:'行政管理类',copies:3,submitter:'陈敏',submitDept:'品牌部',receiveDate:'2025-06-24',status:'done',submitTime:'2025-06-24 11:00',updateTime:'2025-06-27 17:00',files:[{name:'荣誉证书扫描件汇总.pdf',summary:'各类荣誉证书高清扫描件',type:'PDF'}]},
+  {sn:'PA-2025-006',source:'OA系统',title:'2025年安全培训材料汇编',year:'2025',fileDate:'2025-06-20',cat1:'文书档案',cat2:'教育培训类',copies:2,submitter:'赵刚',submitDept:'安全管理部',receiveDate:'2025-06-20',status:'reject',submitTime:'2025-06-20 15:00',updateTime:'2025-06-21 10:00',files:[{name:'安全培训课件.pptx',summary:'安全生产培训课件',type:'PPT'},{name:'培训签到表.pdf',summary:'参训人员签到记录',type:'PDF'}]}
+];
+
+// ===== Mock Data: Case Files (案卷) =====
+var CASE_FILES = [
+  {sn:'AJ-2025-001',fonds:'XX集团',fondsNo:'Z001',whName:'主档案库房',whNo:'KF-001',code:'AJ-2025-001',name:'2025年度党群工作文件汇编',secLv:'内部',desc:'包含2025年度党群工作相关文件、会议纪要、活动记录',box:'HX-A03-0012',submitter:'张立',submitTime:'2025-03-15 09:00',updateTime:'2025-06-20 14:00',archives:[{seq:1,code:'DA-2025-001',title:'2025年度党群工作文件汇编',cat1:'文书档案',cat2:'党群工作类',year:'2025',respPerson:'张立',respDept:'党群工作部',pages:156,summary:'党群工作年度文件汇总',uuid:'a1b2c3'}]},
+  {sn:'AJ-2025-002',fonds:'XX集团',fondsNo:'Z001',whName:'主档案库房',whNo:'KF-001',code:'AJ-2025-002',name:'2025年Q1行政发文汇编',secLv:'公开',desc:'第一季度行政发文汇总，含通知、通报等',box:'HX-B01-0023',submitter:'张立',submitTime:'2025-04-02 10:00',updateTime:'2025-04-02 10:00',archives:[{seq:1,code:'DA-2025-002',title:'2025年Q1行政发文',cat1:'文书档案',cat2:'行政管理类',year:'2025',respPerson:'张立',respDept:'总经理办公室',pages:88,summary:'行政发文汇总',uuid:'d4e5f6'}]},
+  {sn:'AJ-2025-003',fonds:'XX集团',fondsNo:'Z001',whName:'备用档案库房',whNo:'KF-002',code:'AJ-2025-003',name:'办公楼改扩建项目档案',secLv:'内部',desc:'办公楼改扩建全套档案',box:'HX-A02-0018',submitter:'王强',submitTime:'2025-05-20 15:00',updateTime:'2025-06-25 11:00',archives:[{seq:1,code:'DA-2025-003',title:'改扩建项目档案',cat1:'科技档案',cat2:'基建档案',year:'2025',respPerson:'王强',respDept:'工程管理部',pages:420,summary:'改扩建全套',uuid:'g7h8i9'}]},
+  {sn:'AJ-2025-004',fonds:'XX集团',fondsNo:'Z001',whName:'财务档案专用库房',whNo:'KF-003',code:'AJ-2025-004',name:'2025年Q2财务凭证',secLv:'机密',desc:'Q2财务凭证汇总',box:'HX-C01-0005',submitter:'李芳',submitTime:'2025-06-10 08:00',updateTime:'2025-06-10 08:00',archives:[{seq:1,code:'DA-2025-004',title:'Q2财务凭证',cat1:'会计档案',cat2:'会计凭证',year:'2025',respPerson:'李芳',respDept:'财务部',pages:280,summary:'凭证汇总',uuid:'j0k1l2'}]},
+  {sn:'AJ-2025-005',fonds:'XX集团',fondsNo:'Z001',whName:'主档案库房',whNo:'KF-001',code:'AJ-2025-005',name:'2025年下半年供应商合同',secLv:'内部',desc:'下半年供应商合同汇编',box:'-',submitter:'周明',submitTime:'2025-07-01 09:00',updateTime:'2025-07-01 09:00',archives:[]}
+];
+var NEXT_AJ = 6;
+
+// ===== Mock Data: Receive Archives (接收建档) =====
+var RECEIVE_ARCHIVES = [
+  {sn:'JS-2025-001',archDate:'2025-06-28',code:'DA-2025-201',secLv:'内部',respPerson:'张立',respDept:'档案管理部',fondsNo:'Z001',fondsName:'XX集团全宗',title:'2025年上半年采购合同汇总',year:'2025',fileDate:'2025-06-15',cat1:'文书档案',cat2:'合同协议',copies:2,submitter:'管理员',submitTime:'2025-06-28 09:30',updateTime:'2025-06-28 09:30',files:[{name:'采购合同汇总.pdf',summary:'上半年采购合同汇总文档',type:'PDF'},{name:'合同清单.xlsx',summary:'合同明细清单',type:'XLSX'}]},
+  {sn:'JS-2025-002',archDate:'2025-06-27',code:'DA-2025-202',secLv:'机密',respPerson:'李芳',respDept:'财务部',fondsNo:'Z001',fondsName:'XX集团全宗',title:'2025年Q2财务凭证汇总',year:'2025',fileDate:'2025-06-20',cat1:'会计档案',cat2:'会计凭证',copies:1,submitter:'管理员',submitTime:'2025-06-27 14:00',updateTime:'2025-06-27 14:00',files:[{name:'Q2凭证1-50号.pdf',summary:'凭证扫描件第1-50号',type:'PDF'},{name:'Q2凭证51-100号.pdf',summary:'凭证扫描件第51-100号',type:'PDF'}]},
+  {sn:'JS-2025-003',archDate:'2025-06-26',code:'DA-2025-203',secLv:'内部',respPerson:'王强',respDept:'工程管理部',fondsNo:'Z001',fondsName:'XX集团全宗',title:'夏季设备巡检整改报告',year:'2025',fileDate:'2025-06-10',cat1:'科技档案',cat2:'设备档案',copies:1,submitter:'管理员',submitTime:'2025-06-26 10:15',updateTime:'2025-06-26 10:15',files:[{name:'巡检整改报告.docx',summary:'设备巡检整改详细报告',type:'DOCX'}]},
+  {sn:'JS-2025-004',archDate:'2025-06-25',code:'DA-2025-204',secLv:'公开',respPerson:'孙丽',respDept:'人力资源部',fondsNo:'Z001',fondsName:'XX集团全宗',title:'2025年新员工入职培训材料',year:'2025',fileDate:'2025-06-05',cat1:'人事档案',cat2:'培训材料',copies:3,submitter:'管理员',submitTime:'2025-06-25 16:00',updateTime:'2025-06-28 08:00',files:[{name:'培训课件.pptx',summary:'新员工培训课件',type:'PPT'},{name:'培训手册.pdf',summary:'员工手册电子版',type:'PDF'}]},
+  {sn:'JS-2025-005',archDate:'2025-06-20',code:'DA-2025-205',secLv:'内部',respPerson:'赵刚',respDept:'安全管理部',fondsNo:'Z001',fondsName:'XX集团全宗',title:'2025年安全生产检查报告',year:'2025',fileDate:'2025-06-01',cat1:'文书档案',cat2:'安全类',copies:2,submitter:'管理员',submitTime:'2025-06-20 11:00',updateTime:'2025-06-20 11:00',files:[{name:'安全报告.pdf',summary:'安全生产检查正式报告',type:'PDF'},{name:'检查记录表.xlsx',summary:'安全检查记录明细',type:'XLSX'}]}
+];
+var NEXT_JS = 6;
+
+// ===== Mock Data: Warehouse (库房管理) =====
+var WAREHOUSES=[{sn:'AK-2025-001',code:'KF-001',name:'主档案库房',fonds:'XX集团',fondsNo:'Z001',company:'XX集团有限公司',area:200,addr:'办公楼B1层',submitter:'管理员',submitTime:'2025-01-15 09:00',updateTime:'2025-06-28 10:00'},{sn:'AK-2025-002',code:'KF-002',name:'备用档案库房',fonds:'XX集团',fondsNo:'Z001',company:'XX集团有限公司',area:150,addr:'办公楼B2层',submitter:'管理员',submitTime:'2025-02-20 14:00',updateTime:'2025-06-20 08:00'},{sn:'AK-2025-003',code:'KF-003',name:'财务档案专用库房',fonds:'XX集团',fondsNo:'Z001',company:'XX集团有限公司',area:80,addr:'财务部3层',submitter:'李芳',submitTime:'2025-03-10 10:00',updateTime:'2025-06-15 16:00'},{sn:'AK-2025-004',code:'KF-004',name:'科技档案库房',fonds:'XX集团',fondsNo:'Z001',company:'XX科技有限公司',area:120,addr:'科技楼1层',submitter:'王强',submitTime:'2025-04-05 11:00',updateTime:'2025-06-10 09:00'},{sn:'AK-2025-005',code:'KF-005',name:'历史档案库房',fonds:'XX集团',fondsNo:'Z001',company:'XX制造有限公司',area:180,addr:'档案楼2层',submitter:'管理员',submitTime:'2025-05-01 08:00',updateTime:'2025-06-28 14:00'}];
+var ARCHIVE_BOXES=[{sn:'DH-2025-001',code:'HX-A03-0012',barcode:'BC-20250001',spec:'标准盒(30册)',fondsNo:'Z001',fondsName:'XX集团',company:'XX集团有限公司',dept:'档案管理部',startCase:'AJ-2025-001',endCase:'AJ-2025-030',packer:'赵刚',packDate:'2025-06-28',checker:'张立',checkTime:'2025-06-29',inWH:'主档案库房',cabinet:'A区-03排',submitter:'管理员',submitTime:'2025-06-28 14:00',updateTime:'2025-06-29 09:00',archives:[{caseNo:'DA-2025-001',caseDesc:'2025年度党群工作文件汇编',caseName:'2025年度党群工作文件汇编',secLv:'文书档案'},{caseNo:'DA-2025-005',caseDesc:'2024年度人事任免文件',caseName:'2024年度人事任免文件',secLv:'人事档案'}]},{sn:'DH-2025-002',code:'HX-B01-0023',barcode:'BC-20250002',spec:'标准盒(30册)',fondsNo:'Z001',fondsName:'XX集团',company:'XX集团有限公司',dept:'总经理办公室',startCase:'AJ-2025-031',endCase:'AJ-2025-060',packer:'赵刚',packDate:'2025-06-27',checker:'张立',checkTime:'2025-06-28',inWH:'主档案库房',cabinet:'B区-01排',submitter:'管理员',submitTime:'2025-06-27 10:00',updateTime:'2025-06-28 08:00',archives:[{caseNo:'DA-2025-002',caseDesc:'2025年Q1行政发文',caseName:'2025年Q1行政发文',secLv:'文书档案'}]},{sn:'DH-2025-003',code:'HX-A02-0018',barcode:'BC-20250003',spec:'标准盒(30册)',fondsNo:'Z001',fondsName:'XX集团',company:'XX集团有限公司',dept:'工程管理部',startCase:'AJ-2025-061',endCase:'AJ-2025-090',packer:'王强',packDate:'2025-06-26',checker:'赵刚',checkTime:'2025-06-27',inWH:'备用档案库房',cabinet:'A区-02排',submitter:'管理员',submitTime:'2025-06-26 15:00',updateTime:'2025-06-27 10:00',archives:[{caseNo:'DA-2025-003',caseDesc:'办公楼改扩建项目档案',caseName:'办公楼改扩建项目档案',secLv:'科技档案'}]},{sn:'DH-2025-004',code:'HX-C01-0005',barcode:'BC-20250004',spec:'小号盒(20册)',fondsNo:'Z001',fondsName:'XX集团',company:'XX集团有限公司',dept:'财务部',startCase:'AJ-2025-091',endCase:'AJ-2025-110',packer:'李芳',packDate:'2025-06-20',checker:'张立',checkTime:'2025-06-21',inWH:'财务档案专用库房',cabinet:'C区-01排',submitter:'管理员',submitTime:'2025-06-20 11:00',updateTime:'2025-06-21 09:00',archives:[{caseNo:'DA-2025-004',caseDesc:'2025年3月会计凭证',caseName:'2025年3月会计凭证',secLv:'会计档案'}]},{sn:'DH-2025-005',code:'HX-D01-0001',barcode:'BC-20250005',spec:'大号盒(40册)',fondsNo:'Z001',fondsName:'XX集团',company:'XX科技有限公司',dept:'设备管理部',startCase:'AJ-2025-111',endCase:'AJ-2025-150',packer:'赵刚',packDate:'2025-06-15',checker:'王强',checkTime:'2025-06-16',inWH:'科技档案库房',cabinet:'D区-01排',submitter:'管理员',submitTime:'2025-06-15 08:00',updateTime:'2025-06-16 14:00',archives:[]}];
+var INBOUND_ORDERS=[{sn:'RK-2025-001',code:'RK-2025-0056',boxCode:'HX-A03-0012',barcode:'BC-20250001',fondsName:'XX集团',startCase:'AJ-2025-001',endCase:'AJ-2025-030',packer:'赵刚',packDate:'2025-06-28',checker:'张立',checkTime:'2025-06-29',operator:'赵刚',inTime:'2025-06-28 14:30',wh:'主档案库房',loc:'A区-03排-05层',status:'已完成'},{sn:'RK-2025-002',code:'RK-2025-0055',boxCode:'HX-B01-0023',barcode:'BC-20250002',fondsName:'XX集团',startCase:'AJ-2025-031',endCase:'AJ-2025-060',packer:'赵刚',packDate:'2025-06-27',checker:'张立',checkTime:'2025-06-28',operator:'赵刚',inTime:'2025-06-27 10:15',wh:'主档案库房',loc:'B区-01排-03层',status:'已完成'},{sn:'RK-2025-003',code:'RK-2025-0054',boxCode:'HX-A02-0018',barcode:'BC-20250003',fondsName:'XX集团',startCase:'AJ-2025-061',endCase:'AJ-2025-090',packer:'王强',packDate:'2025-06-26',checker:'赵刚',checkTime:'2025-06-27',operator:'王强',inTime:'2025-06-26 16:00',wh:'备用档案库房',loc:'A区-02排-07层',status:'已完成'},{sn:'RK-2025-004',code:'RK-2025-0053',boxCode:'HX-D01-0001',barcode:'BC-20250005',fondsName:'XX集团',startCase:'AJ-2025-111',endCase:'AJ-2025-150',packer:'赵刚',packDate:'2025-06-15',checker:'王强',checkTime:'2025-06-16',operator:'赵刚',inTime:'2025-06-25 09:45',wh:'科技档案库房',loc:'D区-01排-01层',status:'已完成'},{sn:'RK-2025-005',code:'RK-2025-0052',boxCode:'HX-C01-0005',barcode:'BC-20250004',fondsName:'XX集团',startCase:'AJ-2025-091',endCase:'AJ-2025-110',packer:'李芳',packDate:'2025-06-20',checker:'张立',checkTime:'2025-06-21',operator:'李芳',inTime:'2025-06-20 11:00',wh:'财务档案专用库房',loc:'C区-01排-01层',status:'已完成'}];
+var OUTBOUND_ORDERS=[{code:'CK-2025-0023',borrowId:'BR-2025-0338',boxCode:'HX-A03-0012',count:3,operator:'赵刚',time:'2025-06-25 10:30',purpose:'借阅出库',status:'已完成'},{code:'CK-2025-0022',borrowId:'BR-2025-0335',boxCode:'HX-B01-0023',count:5,operator:'赵刚',time:'2025-06-20 14:00',purpose:'借阅出库',status:'已完成'},{code:'CK-2025-0021',borrowId:'-',boxCode:'HX-A02-0018',count:2,operator:'王强',time:'2025-06-18 09:15',purpose:'鉴定审查',status:'已完成'},{code:'CK-2025-0020',borrowId:'BR-2025-0328',boxCode:'HX-C01-0005',count:1,operator:'李芳',time:'2025-06-15 16:00',purpose:'借阅出库',status:'已完成'},{code:'CK-2025-0019',borrowId:'-',boxCode:'HX-D01-0001',count:4,operator:'赵刚',time:'2025-06-10 08:30',purpose:'数字化扫描',status:'已完成'}];
+var SHELVING_ORDERS=[{code:'SJ-2025-0012',boxCode:'HX-A03-0012',fromLoc:'临时存放区',toLoc:'A区-03排-05层',operator:'赵刚',time:'2025-06-28 15:00'},{code:'SJ-2025-0011',boxCode:'HX-D01-0001',fromLoc:'临时存放区',toLoc:'D区-01排-01层',operator:'赵刚',time:'2025-06-25 10:00'},{code:'SJ-2025-0010',boxCode:'HX-B01-0023',fromLoc:'A区-02排-03层',toLoc:'B区-01排-03层',operator:'王强',time:'2025-06-20 09:00'},{code:'SJ-2025-0009',boxCode:'HX-C01-0005',fromLoc:'临时存放区',toLoc:'C区-01排-01层',operator:'李芳',time:'2025-06-15 14:00'},{code:'SJ-2025-0008',boxCode:'HX-A02-0018',fromLoc:'-',toLoc:'A区-02排-07层',operator:'赵刚',time:'2025-06-10 11:00'}];
+var UNSHELVING_ORDERS=[{code:'XJ-2025-0005',boxCode:'HX-A03-0012',loc:'A区-03排-05层',reason:'借阅出库',operator:'赵刚',time:'2025-06-25 10:00'},{code:'XJ-2025-0004',boxCode:'HX-B01-0023',loc:'B区-01排-03层',reason:'数字化扫描',operator:'王强',time:'2025-06-18 14:00'},{code:'XJ-2025-0003',boxCode:'HX-A02-0018',loc:'A区-02排-07层',reason:'鉴定审查',operator:'赵刚',time:'2025-06-15 09:00'},{code:'XJ-2025-0002',boxCode:'HX-C01-0005',loc:'C区-01排-01层',reason:'借阅出库',operator:'李芳',time:'2025-06-10 16:00'},{code:'XJ-2025-0001',boxCode:'HX-D01-0001',loc:'D区-01排-01层',reason:'库房调整',operator:'赵刚',time:'2025-06-05 08:00'}];
+var COMPACT_SHELVES=[{code:'MJG-A01',wh:'主档案库房',loc:'A区',spec:'10列×6层',cap:240,used:185},{code:'MJG-A02',wh:'主档案库房',loc:'A区',spec:'10列×6层',cap:240,used:210},{code:'MJG-B01',wh:'主档案库房',loc:'B区',spec:'8列×6层',cap:192,used:192},{code:'MJG-C01',wh:'财务档案专用库房',loc:'C区',spec:'6列×5层',cap:120,used:95},{code:'MJG-D01',wh:'科技档案库房',loc:'D区',spec:'8列×5层',cap:160,used:60}];
+var TEMP_HUMIDITY=[{time:'2025-06-28 09:00',wh:'主档案库房',temp:22.5,hum:45,status:'正常',recorder:'赵刚'},{time:'2025-06-28 09:00',wh:'备用档案库房',temp:23.1,hum:48,status:'正常',recorder:'赵刚'},{time:'2025-06-28 09:00',wh:'财务档案专用库房',temp:21.8,hum:42,status:'正常',recorder:'赵刚'},{time:'2025-06-27 09:00',wh:'主档案库房',temp:25.5,hum:58,status:'偏高',recorder:'赵刚'},{time:'2025-06-27 09:00',wh:'科技档案库房',temp:19.0,hum:35,status:'偏低',recorder:'王强'}];
+var ACCESS_LOGS=[{time:'2025-06-28 14:30',person:'赵刚',dept:'档案管理部',type:'进入',reason:'档案入库上架',wh:'主档案库房',status:'已离开'},{time:'2025-06-28 14:00',person:'李芳',dept:'财务部',type:'进入',reason:'查阅会计档案',wh:'财务档案专用库房',status:'已离开'},{time:'2025-06-28 10:00',person:'王强',dept:'工程管理部',type:'进入',reason:'提取基建档案',wh:'主档案库房',status:'已离开'},{time:'2025-06-28 09:00',person:'赵刚',dept:'档案管理部',type:'进入',reason:'日常巡检',wh:'主档案库房',status:'库房中'},{time:'2025-06-27 16:00',person:'陈敏',dept:'品牌部',type:'进入',reason:'查阅活动照片',wh:'备用档案库房',status:'已离开'}];
+
+// ===== Mock Data: Basic Config =====
+var FONDS_DATA=[{sn:'QZ-2025-001',code:'Z001',name:'XX集团全宗',desc:'集团总部档案全宗',status:'启用',submitter:'管理员',submitTime:'2025-01-10 09:00',updateTime:'2025-06-01 08:00'},{sn:'QZ-2025-002',code:'Z002',name:'XX科技全宗',desc:'科技子公司档案全宗',status:'启用',submitter:'管理员',submitTime:'2025-02-15 10:00',updateTime:'2025-05-20 14:00'},{sn:'QZ-2025-003',code:'Z003',name:'XX制造全宗',desc:'制造子公司档案全宗',status:'启用',submitter:'管理员',submitTime:'2025-03-01 11:00',updateTime:'2025-06-10 16:00'},{sn:'QZ-2025-004',code:'Z004',name:'历史档案全宗',desc:'2010年前历史档案',status:'启用',submitter:'张立',submitTime:'2025-04-20 08:00',updateTime:'2025-06-15 09:00'},{sn:'QZ-2025-005',code:'Z005',name:'临时全宗',desc:'待分类档案临时存放',status:'停用',submitter:'管理员',submitTime:'2025-05-10 14:00',updateTime:'2025-06-28 11:00'}];
+var SEC_LEVELS=[{sn:'MJ-2025-001',name:'公开',desc:'可对外公开的档案信息',submitter:'管理员',submitTime:'2025-01-10 09:00',updateTime:'2025-01-10 09:00'},{sn:'MJ-2025-002',name:'内部',desc:'仅限公司内部人员查阅',submitter:'管理员',submitTime:'2025-01-10 09:00',updateTime:'2025-01-10 09:00'},{sn:'MJ-2025-003',name:'秘密',desc:'需经部门负责人审批方可查阅',submitter:'管理员',submitTime:'2025-01-10 09:00',updateTime:'2025-01-10 09:00'},{sn:'MJ-2025-004',name:'机密',desc:'需经多级审批方可查阅，不可外传',submitter:'管理员',submitTime:'2025-01-10 09:00',updateTime:'2025-01-10 09:00'},{sn:'MJ-2025-005',name:'绝密',desc:'最高密级，仅限授权人员查阅',submitter:'管理员',submitTime:'2025-01-10 09:00',updateTime:'2025-06-01 10:00'}];
+var CATEGORIES=[{sn:'LM-2025-001',code:'CAT-001',name:'文书档案',parent:'',level:1,sort:1,status:'启用',submitter:'管理员',submitTime:'2025-01-10 09:00',updateTime:'2025-01-10 09:00'},{sn:'LM-2025-002',code:'CAT-002',name:'科技档案',parent:'',level:1,sort:2,status:'启用',submitter:'管理员',submitTime:'2025-01-10 09:00',updateTime:'2025-01-10 09:00'},{sn:'LM-2025-003',code:'CAT-003',name:'会计档案',parent:'',level:1,sort:3,status:'启用',submitter:'管理员',submitTime:'2025-01-10 09:00',updateTime:'2025-01-10 09:00'},{sn:'LM-2025-011',code:'CAT-011',name:'党群工作类',parent:'文书档案',level:2,sort:1,status:'启用',submitter:'张立',submitTime:'2025-02-10 10:00',updateTime:'2025-02-10 10:00'},{sn:'LM-2025-012',code:'CAT-012',name:'行政管理类',parent:'文书档案',level:2,sort:2,status:'启用',submitter:'张立',submitTime:'2025-02-10 10:00',updateTime:'2025-02-10 10:00'},{sn:'LM-2025-021',code:'CAT-021',name:'基建档案',parent:'科技档案',level:2,sort:1,status:'启用',submitter:'王强',submitTime:'2025-03-05 14:00',updateTime:'2025-03-05 14:00'}];
+
+// ===== State =====
+let S = {
+  collapsed: false,
+  openKeys: [],
+  main: 'dashboard',
+  sub: '',
+  // Ledger state
+  showNewDrawer: false,
+  showDetailDrawer: false,
+  detailItem: null,
+  editItem: null,
+  showColPopover: false,
+  visibleCols: LEDGER_COLS.filter(function(c){return c.def;}).map(function(c){return c.key;}),
+  ledgerPendingCols: null,
+  showBorrowDrawer: false,
+  borrowItem: null,
+  showSearchPanel: false,
+  ledgerFilters: {sn:'',code:'',title:'',year:'',secLv:'',cat1:'',respPerson:'',respDept:'',transferPerson:'',transferDept:'',fileDateFrom:'',fileDateTo:'',receiveDateFrom:'',receiveDateTo:'',borrowStatus:'',preserveStatus:''},
+  // Import state
+  showImportDrawer: false,
+  importStep: 1,
+  importConfig: {mode:'add',file:null,mapping:{},matchField:'code'},
+  // Batch upload state
+  batchShowNewDoc: false,
+  batchZipFile: null,
+  batchMatched: null,
+  // Grouping state
+  showGroupDrawer: false,
+  // Pre-archive detail
+  showPADetail: false,
+  paDetailItem: null,
+  showPAForm: false,
+  paEditItem: null,
+  paCreatingLedger: false,
+  // Receive archive state
+  showRADetail: false, raDetailItem: null,
+  showRAForm: false, raEditItem: null,
+  // Grouping state
+  showGroupDetail: false, groupDetailItem: null,
+  showGroupForm: false, groupEditItem: null,
+  // Warehouse CRUD state
+  whShowDetail: false, whDetailItem: null, whDetailCols: null,
+  whShowForm: false, whEditItem: null, whFormFields: null, whDataRef: null, whLabel: '',
+  // Warehouse storage specific
+  wsShowDetail: false, wsDetailItem: null,
+  abShowDetail: false, abDetailItem: null,
+  abShowForm: false, abEditItem: null, abDraftData: null, abCaseSelectOpen: false, abSelCases: null,
+  ibShowDetail: false, ibDetailItem: null,
+  wsShowForm: false, wsEditItem: null,
+  abShowForm: false, abEditItem: null,
+  // Config page state
+  cfgShowDetail: false, cfgDetailItem: null, cfgDetailCols: null,
+  cfgShowForm: false, cfgEditItem: null, cfgFormFields: null, cfgDataRef: null, cfgLabel: '',
+  catTreeSel: null
+};
+
+// ===== Helpers =====
+function h(tag,cls,html,attrs){
+  let a = '';
+  if(attrs) for(let k in attrs) a+=' '+k+'="'+attrs[k]+'"';
+  return '<'+tag+' class="'+cls+'"'+a+'>'+(html||'')+'</'+tag+'>';
+}
+function toast(msg){
+  var el=document.createElement('div');el.className='toast';el.textContent='✅ '+msg;
+  document.body.appendChild(el);setTimeout(function(){el.remove();},2000);
+}
+function tagHtml(text,type){
+  var map={normal:'tag-g',expiring:'tag-o',借出:'tag-o',在库:'tag-g','机密':'tag-r','内部':'tag-o','公开':'tag-g'};
+  var cls=map[text]||'tag-w';return '<span class="tag '+cls+'">'+text+'</span>';
+}
+
+// ===== Render =====
+function render(){
+  try {
+    var html = '<div class="layout">' + siderHTML() + mainHTML() + '</div>';
+    if(S.sub==='archives-ledger'){
+      if(S.showNewDrawer) html += newDrawerHTML();
+      if(S.showDetailDrawer && S.detailItem) html += detailDrawerHTML();
+      if(S.showBorrowDrawer && S.borrowItem) html += borrowDrawerHTML();
+      if(S.showImportDrawer) html += importDrawerHTML();
+    }
+    if(S.sub==='receiving-pre' && S.showNewDrawer) html += newDrawerHTML();
+    if(S.sub==='receiving-pre' && S.showImportDrawer) html += importDrawerHTML();
+    if(S.sub==='receiving-create' && S.showRADetail && S.raDetailItem) html += raDetailDrawerHTML();
+    if(S.sub==='receiving-create' && S.showRAForm) html += raFormDrawerHTML();
+    if(S.sub==='archives-upload' && S.batchShowNewDoc) html += batchNewDocHTML();
+    if(S.sub==='receiving-group' && S.showGroupDetail && S.groupDetailItem) html += groupDetailDrawerHTML();
+    if(S.sub==='receiving-group' && S.showGroupForm) html += groupFormDrawerHTML();
+    if(S.sub==='receiving-pre' && S.showPADetail && S.paDetailItem) html += paDetailDrawerHTML();
+    if(S.sub==='receiving-pre' && S.showPAForm) html += paFormDrawerHTML();
+    // Debug indicator
+    html += '<div style="position:fixed;bottom:4px;right:4px;background:#000;color:#0f0;padding:2px 8px;font-size:11px;border-radius:3px;z-index:9999;opacity:0.8">sub='+S.sub+' showPAForm='+S.showPAForm+'</div>';
+    document.getElementById('app').innerHTML = html;
+    bindEvents();
+  } catch(e) {
+    document.getElementById('app').innerHTML = '<div style="padding:40px;color:red;font-size:16px"><b>渲染错误:</b> '+e.message+'<br><pre style="font-size:12px;margin-top:8px">'+e.stack+'</pre></div>';
+  }
+}
+
+function siderHTML(){
+  let cls = 'sider'+(S.collapsed?' collapsed':'');
+  let h = '<div class="'+cls+'">';
+  h += '<div class="logo"><div class="logo-icon">📁</div><span class="logo-text">档案管理系统</span></div>';
+  h += '<div class="smenu">';
+
+  MENUS.forEach(function(m){
+    let open = S.openKeys.indexOf(m.k) >= 0;
+    let hasSub = m.s && m.s.length > 0;
+    // 没有子菜单时，选中一级菜单本身即高亮；有子菜单时，子菜单选中才不高亮一级菜单
+    let sel = !hasSub && S.main === m.k;
+
+    h += '<div class="m-group">';
+    h += '<div class="m-item'+(sel?' sel':'')+'" data-m="'+m.k+'">';
+    h += '<span class="m-icon">'+m.icon+'</span>';
+    h += '<span class="m-label">'+m.l+'</span>';
+    if(hasSub) h += '<span class="m-arrow'+(open?' open':'')+'">▶</span>';
+    h += '</div>';
+
+    if(hasSub){
+      h += '<div class="subs'+(open?' open':'')+'">';
+      m.s.forEach(function(s){
+        let subSel = S.sub === s.k;
+        h += '<div class="s-item'+(subSel?' sel':'')+'" data-ms="'+m.k+'" data-s="'+s.k+'">';
+        h += '<span class="s-dot"></span>'+s.l;
+        h += '</div>';
+      });
+      h += '</div>';
+    }
+    h += '</div>';
+  });
+
+  h += '</div></div>';
+  return h;
+}
+
+function mainHTML(){
+  // Build breadcrumb
+  let menu = MENUS.find(function(m){return m.k===S.main;});
+  let sub = null;
+  if(menu && menu.s && S.sub){
+    sub = menu.s.find(function(s){return s.k===S.sub;});
+  }
+  let crumbs = [];
+  if(menu) crumbs.push(menu.l);
+  if(sub) crumbs.push(sub.l);
+  let bc = crumbs.map(function(t,i){return (i?' / ':'')+'<b>'+t+'</b>';}).join('');
+
+  let h = '<div class="main">';
+  // Header
+  h += '<div class="header">';
+  h += '<div class="h-left">';
+  h += '<button class="h-btn" id="toggle-btn" title="折叠菜单">☰</button>';
+  h += '<div class="breadcrumb">🏠 '+bc+'</div>';
+  h += '</div>';
+  h += '<div class="h-right"><div class="avatar" title="管理员">管</div></div>';
+  h += '</div>';
+  // Content
+  h += '<div class="content">';
+  h += contentHTML(menu, sub);
+  h += '</div>';
+  h += '</div>';
+  return h;
+}
+
+function contentHTML(menu, sub){
+  if(S.sub==='archives-ledger') return ledgerHTML();
+  if(S.sub==='archives-upload') return batchUploadHTML();
+  if(S.sub==='receiving-pre') return preArchiveHTML();
+  if(S.sub==='receiving-create') return receiveCreateHTML();
+  if(S.sub==='receiving-group') return groupingHTML();
+  if(S.sub==='warehouse-storage') return warehouseStorageHTML();
+  if(S.sub==='warehouse-box') return archiveBoxHTML();
+  if(S.sub==='warehouse-inbound') return inboundHTML();
+  if(S.sub==='warehouse-outbound') return whPageHTML(OUTBOUND_ORDERS,'出库单','出库记录',['code:出库单号','borrowId:关联借阅单','boxCode:档案盒编号','count:档案数量','operator:操作人','time:出库时间','purpose:用途','status:状态'],function(d){return[null,null,null,null,null,null,null,'<span class=\"tag tag-g\">已完成</span>'];},['code:出库单号:text','borrowId:关联借阅单:text','boxCode:档案盒编号:text','count:档案数量:number','operator:操作人:text','purpose:用途:text','status:状态:select:已完成,处理中']);
+  if(S.sub==='warehouse-shelving') return whPageHTML(SHELVING_ORDERS,'上架单','上架记录',['code:上架单号','boxCode:档案盒编号','fromLoc:原位置','toLoc:目标位置','operator:操作人','time:上架时间'],null,['code:上架单号:text','boxCode:档案盒编号:text','fromLoc:原位置:text','toLoc:目标位置:text','operator:操作人:text']);
+  if(S.sub==='warehouse-unshelving') return whPageHTML(UNSHELVING_ORDERS,'下架单','下架记录',['code:下架单号','boxCode:档案盒编号','loc:当前位置','reason:下架原因','operator:操作人','time:下架时间'],null,['code:下架单号:text','boxCode:档案盒编号:text','loc:当前位置:text','reason:下架原因:text','operator:操作人:text']);
+  if(S.sub==='warehouse-compact') return whPageHTML(COMPACT_SHELVES,'密集柜信息','密集柜',['code:柜编号','wh:所属库房','loc:位置','spec:规格','cap:总容量','used:已用','rate:利用率'],function(d){var rate=Math.round(d.used/d.cap*100);return[null,null,null,null,null,null,rate+'%'];},['code:柜编号:text','wh:所属库房:text','loc:位置:text','spec:规格:text','cap:总容量:number','used:已用:number']);
+  if(S.sub==='warehouse-temp') return whPageHTML(TEMP_HUMIDITY,'温湿度登记','登记记录',['time:记录时间','wh:库房','temp:温度(℃)','hum:湿度(%)','status:状态','recorder:记录人'],function(d){return[null,null,null,null,d.status==='偏高'?'<span class=\"tag tag-o\">偏高</span>':d.status==='偏低'?'<span class=\"tag tag-b\">偏低</span>':'<span class=\"tag tag-g\">正常</span>',null];},['time:记录时间:text','wh:库房:text','temp:温度(℃):number','hum:湿度(%):number','status:状态:select:正常,偏高,偏低','recorder:记录人:text']);
+  if(S.sub==='warehouse-access') return whPageHTML(ACCESS_LOGS,'人员出入库登记','出入记录',['time:登记时间','person:人员','dept:部门','type:类型','reason:事由','wh:目标库房','status:状态'],function(d){return[null,null,null,d.type==='进入'?'<span class=\"tag tag-g\">进入</span>':'<span class=\"tag tag-r\">离开</span>',null,null,d.status==='库房中'?'<span class=\"tag tag-o\">库房中</span>':'<span class=\"tag tag-w\">已离开</span>'];},['time:登记时间:text','person:人员:text','dept:部门:text','type:类型:select:进入,离开','reason:事由:text','wh:目标库房:text','status:状态:select:已离开,库房中']);
+  // Basic config pages
+  if(S.sub==='config-fonds') return fondsHTML();
+  if(S.sub==='config-sec') return secLevelHTML();
+  if(S.sub==='config-cat') return catMgrHTML();
+  let title = sub ? sub.l : (menu ? menu.l : '');
+  return '<div class="page-t">'+title+'</div>'+
+    '<div class="ph-wrap"><div class="ph-box">'+
+    '<div class="ph-icon">📄</div>'+
+    '<div class="ph-t">'+title+'</div>'+
+    '<div class="ph-d">功能开发中，敬请期待...</div>'+
+    '</div></div>';
+}
+
+// ===== Archive Ledger Page =====
+function scCard(bg,color,icon,val,label){
+  return '<div class="stat-card"><div class="sc-icon" style="background:'+bg+';color:'+color+'">'+icon+'</div><div><div class="sc-num">'+val+'</div><div class="sc-label">'+label+'</div></div></div>';
+}
+
+function ledgerHTML(){
+  var f = S.ledgerFilters;
+  var filtered = LEDGER.filter(function(d){
+    if(f.sn && d.sn.indexOf(f.sn)<0) return false;
+    if(f.code && d.code.indexOf(f.code)<0) return false;
+    if(f.title && d.title.indexOf(f.title)<0) return false;
+    if(f.year && d.year.indexOf(f.year)<0) return false;
+    if(f.secLv && d.secLv!==f.secLv) return false;
+    if(f.cat1 && d.cat1!==f.cat1) return false;
+    if(f.respPerson && d.respPerson.indexOf(f.respPerson)<0) return false;
+    if(f.respDept && d.respDept.indexOf(f.respDept)<0) return false;
+    if(f.transferPerson && d.transferPerson.indexOf(f.transferPerson)<0) return false;
+    if(f.transferDept && d.transferDept.indexOf(f.transferDept)<0) return false;
+    if(f.fileDateFrom && d.fileDate < f.fileDateFrom) return false;
+    if(f.fileDateTo && d.fileDate > f.fileDateTo) return false;
+    if(f.receiveDateFrom && d.receiveDate < f.receiveDateFrom) return false;
+    if(f.receiveDateTo && d.receiveDate > f.receiveDateTo) return false;
+    if(f.borrowStatus && d.borrowStatus!==f.borrowStatus) return false;
+    if(f.preserveStatus && d.preserveStatus!==f.preserveStatus) return false;
+    return true;
+  });
+  var inStore = LEDGER.filter(function(d){return d.borrowStatus==='在库';}).length;
+  var out = LEDGER.filter(function(d){return d.borrowStatus==='借出';}).length;
+
+  var h = '';
+  // Stats
+  h += '<div class="stat-row">';
+  h += scCard('#e6f4ff','#1677ff','📁',LEDGER.length,'档案总数');
+  h += scCard('#f6ffed','#52c41a','✅',inStore,'在库档案');
+  h += scCard('#fffbe6','#d48806','📤',out,'借出档案');
+  h += scCard('#f9f0ff','#722ed1','📄',LEDGER.reduce(function(s,d){return s+(d.files?d.files.length:0);},0),'附件总数');
+  h += '</div>';
+
+  // Card
+  h += '<div class="card">';
+  // Toolbar
+  h += '<div class="toolbar">';
+  h += '<div class="btns"><button class="btn btn-p" id="btn-new">➕ 新建档案</button><button class="btn" id="btn-import">📥 导入</button><button class="btn" id="btn-export">📤 导出</button></div>';
+  h += '<div class="btns"><button class="btn'+(S.showSearchPanel?' btn-p':'')+'" id="btn-search-toggle">🔍 高级搜索</button>';
+  // Column settings
+  h += '<div class="col-settings"><button class="btn" id="btn-col-set">⚙ 列设置</button>';
+  h += '<div class="col-popover'+(S.showColPopover?' show':'')+'" id="col-popover">';
+  h += '<div class="cp-title">选择显示列</div>';
+  var pendingCols = S.ledgerPendingCols||S.visibleCols;
+  LEDGER_COLS.forEach(function(c){
+    h += '<label><input type="checkbox" value="'+c.key+'"'+(pendingCols.indexOf(c.key)>=0?' checked':'')+' data-col="'+c.key+'"> '+c.label+'</label>';
+  });
+  h += '<div class="cp-actions"><button class="btn-p" id="col-confirm" style="flex:1;border:none;padding:6px 0;border-radius:4px;cursor:pointer;font-size:12px">✅ 确认</button><button id="col-cancel" style="flex:1;border:1px solid #d9d9d9;border-radius:4px;background:#fff;cursor:pointer;font-size:12px;padding:6px 0">取消</button></div>';
+  h += '</div></div>';
+  h += '</div></div>';
+
+  // Search Panel
+  if(S.showSearchPanel){
+    h += '<div class="card" style="padding:16px 20px;margin-bottom:16px;background:#fafafa">';
+    h += '<div class="fi-row3">';
+    h += '<div class="fg"><label class="fl">流水号</label><input class="fi" id="fs-sn" value="'+(f.sn||'')+'" placeholder="流水号"></div>';
+    h += '<div class="fg"><label class="fl">档案号</label><input class="fi" id="fs-code" value="'+(f.code||'')+'" placeholder="档案号"></div>';
+    h += '<div class="fg"><label class="fl">文件标题</label><input class="fi" id="fs-title" value="'+(f.title||'')+'" placeholder="文件标题"></div>';
+    h += '</div><div class="fi-row3">';
+    h += '<div class="fg"><label class="fl">年度</label><input class="fi" id="fs-year" value="'+(f.year||'')+'" placeholder="如 2025"></div>';
+    h += '<div class="fg"><label class="fl">保密等级</label><select class="fs" id="fs-secLv"><option value="">全部</option><option value="公开"'+(f.secLv==='公开'?' selected':'')+'>公开</option><option value="内部"'+(f.secLv==='内部'?' selected':'')+'>内部</option><option value="机密"'+(f.secLv==='机密'?' selected':'')+'>机密</option></select></div>';
+    h += '<div class="fg"><label class="fl">一级类目</label><select class="fs" id="fs-cat1"><option value="">全部</option><option value="文书档案"'+(f.cat1==='文书档案'?' selected':'')+'>文书档案</option><option value="科技档案"'+(f.cat1==='科技档案'?' selected':'')+'>科技档案</option><option value="会计档案"'+(f.cat1==='会计档案'?' selected':'')+'>会计档案</option><option value="人事档案"'+(f.cat1==='人事档案'?' selected':'')+'>人事档案</option></select></div>';
+    h += '</div><div class="fi-row3">';
+    h += '<div class="fg"><label class="fl">责任人</label><input class="fi" id="fs-respPerson" value="'+(f.respPerson||'')+'" placeholder="责任人"></div>';
+    h += '<div class="fg"><label class="fl">责任部门</label><input class="fi" id="fs-respDept" value="'+(f.respDept||'')+'" placeholder="责任部门"></div>';
+    h += '<div class="fg"><label class="fl">移交人</label><input class="fi" id="fs-transferPerson" value="'+(f.transferPerson||'')+'" placeholder="移交人"></div>';
+    h += '</div><div class="fi-row3">';
+    h += '<div class="fg"><label class="fl">移交部门</label><input class="fi" id="fs-transferDept" value="'+(f.transferDept||'')+'" placeholder="移交部门"></div>';
+    h += '<div class="fg"><label class="fl">文件日期从</label><input class="fi" type="date" id="fs-fileDateFrom" value="'+(f.fileDateFrom||'')+'"></div>';
+    h += '<div class="fg"><label class="fl">文件日期至</label><input class="fi" type="date" id="fs-fileDateTo" value="'+(f.fileDateTo||'')+'"></div>';
+    h += '</div><div class="fi-row3">';
+    h += '<div class="fg"><label class="fl">接收日期从</label><input class="fi" type="date" id="fs-receiveDateFrom" value="'+(f.receiveDateFrom||'')+'"></div>';
+    h += '<div class="fg"><label class="fl">接收日期至</label><input class="fi" type="date" id="fs-receiveDateTo" value="'+(f.receiveDateTo||'')+'"></div>';
+    h += '<div class="fg"><label class="fl">借阅状态</label><select class="fs" id="fs-borrowStatus"><option value="">全部</option><option value="在库"'+(f.borrowStatus==='在库'?' selected':'')+'>在库</option><option value="借出"'+(f.borrowStatus==='借出'?' selected':'')+'>借出</option></select></div>';
+    h += '</div><div class="fi-row3">';
+    h += '<div class="fg"><label class="fl">保存状态</label><select class="fs" id="fs-preserveStatus"><option value="">全部</option><option value="正常"'+(f.preserveStatus==='正常'?' selected':'')+'>正常</option><option value="异常"'+(f.preserveStatus==='异常'?' selected':'')+'>异常</option><option value="已销毁"'+(f.preserveStatus==='已销毁'?' selected':'')+'>已销毁</option></select></div>';
+    h += '<div class="fg"></div><div class="fg"></div>';
+    h += '</div>';
+    h += '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="btn" id="btn-search-reset">🔄 重置</button><button class="btn btn-p" id="btn-search-exec">🔍 搜索</button></div>';
+    h += '</div>';
+  }
+
+  // Table - dynamic columns
+  h += '<div class="table-wrap"><table><thead><tr>';
+  var visCols = LEDGER_COLS.filter(function(c){return S.visibleCols.indexOf(c.key)>=0;});
+  visCols.forEach(function(c){
+    h += '<th class="'+c.cls+'">'+c.label+'</th>';
+  });
+  h += '<th>操作</th>';
+  h += '</tr></thead><tbody>';
+
+  filtered.forEach(function(d,di){
+    h += '<tr>';
+    visCols.forEach(function(c){
+      var val = d[c.key];
+      if(c.key==='secLv') val = tagHtml(val);
+      else if(c.key==='borrowStatus') val = tagHtml(val);
+      else if(c.key==='preserveStatus') val = tagHtml(val);
+      else if(c.key==='checkResult') val = tagHtml(val);
+      else if(c.key==='title') val = '<span style="max-width:160px;overflow:hidden;text-overflow:ellipsis;display:inline-block">'+val+'</span>';
+      h += '<td class="'+c.cls+'">'+(val||'-')+'</td>';
+    });
+    var idx = LEDGER.indexOf(d);
+    h += '<td class="td-nw"><button class="btn-l ledger-detail" data-idx="'+idx+'">详情</button><button class="btn-l" id="btn-borrow-'+idx+'">借阅</button><button class="btn-l ledger-edit" data-idx="'+idx+'">编辑</button><button class="btn-l danger ledger-del" data-idx="'+idx+'">删除</button></td>';
+    h += '</tr>';
+  });
+  h += '</tbody></table></div><div class="pagination"><span class="pg-info">共 '+filtered.length+' 条</span></div>';
+  h += '</div>';
+
+  return h;
+}
+
+function newDrawerHTML(){
+  var item = S.editItem;
+  var isEdit = !!item;
+  var h = '<div class="overlay" id="new-overlay" onclick="if(event.target===this){S.showNewDrawer=false;S.editItem=null;S.paCreatingLedger=false;render()}"><div class="drawer drawer-lg">';
+  h += '<div class="d-head"><h3>'+(isEdit?'编辑档案':'新建档案')+'</h3><button class="d-close" onclick="S.showNewDrawer=false;S.editItem=null;S.paCreatingLedger=false;render()">✕</button></div>';
+
+  // Basic Info
+  h += '<div class="section-title">📋 基本信息</div>';
+  h += '<div class="fi-row3">';
+  h += '<div class="fg"><label class="fl">流水号<span class="req">*</span></label><input class="fi" id="f-sn" value="'+(isEdit?item.sn:genSn())+'" '+(isEdit?'':'readonly')+'></div>';
+  h += '<div class="fg"><label class="fl">档案号<span class="req">*</span></label><input class="fi" id="f-code" value="'+(isEdit?item.code:genCode())+'" '+(isEdit?'':'readonly')+'></div>';
+  h += '<div class="fg"><label class="fl">年度<span class="req">*</span></label><input class="fi" id="f-year" value="'+(isEdit?item.year:'2025')+'"></div>';
+  h += '</div>';
+  h += '<div class="fg"><label class="fl">文件标题<span class="req">*</span></label><input class="fi" id="f-title" value="'+(isEdit?item.title:'')+'"></div>';
+  h += '<div class="fi-row3">';
+  h += '<div class="fg"><label class="fl">保密等级<span class="req">*</span></label><select class="fs" id="f-secLv">'+secLvOptions(isEdit?item.secLv:'内部')+'</select></div>';
+  h += '<div class="fg"><label class="fl">实体份数<span class="req">*</span></label><input class="fi" id="f-copies" type="number" min="1" value="'+(isEdit?item.copies:'1')+'"></div>';
+  h += '<div class="fg"><label class="fl">页数</label><input class="fi" id="f-pages" type="number" min="0" value="'+(isEdit?item.pages:'0')+'"></div>';
+  h += '</div>';
+  h += '<div class="fg"><label class="fl">档案摘要</label><textarea class="ft" id="f-summary">'+(isEdit?item.summary:'')+'</textarea></div>';
+
+  // Classification
+  h += '<div class="section-title">📂 分类与责任</div>';
+  h += '<div class="fi-row">';
+  h += '<div class="fg"><label class="fl">一级类目<span class="req">*</span></label><select class="fs" id="f-cat1" onchange="updateCat2(this.value,&quot;f-cat2&quot;,&quot;&quot;)">'+cat1Options(isEdit?item.cat1:'')+'</select></div>';
+  h += '<div class="fg"><label class="fl">二级类目<span class="req">*</span></label><select class="fs" id="f-cat2"><option value="">-- 请选择 --</option></select></div>';
+  h += '</div>';
+  h += '<div class="fi-row">';
+  h += '<div class="fg"><label class="fl">责任人</label><input class="fi" id="f-respPerson" value="'+(isEdit?item.respPerson:'')+'"></div>';
+  h += '<div class="fg"><label class="fl">责任部门</label><input class="fi" id="f-respDept" value="'+(isEdit?item.respDept:'')+'"></div>';
+  h += '</div>';
+  h += '<div class="fi-row">';
+  h += '<div class="fg"><label class="fl">移交人</label><input class="fi" id="f-transferPerson" value="'+(isEdit?item.transferPerson:'')+'"></div>';
+  h += '<div class="fg"><label class="fl">移交部门</label><input class="fi" id="f-transferDept" value="'+(isEdit?item.transferDept:'')+'"></div>';
+  h += '</div>';
+  h += '<div class="fi-row">';
+  h += '<div class="fg"><label class="fl">文件日期</label><input class="fi" type="date" id="f-fileDate" value="'+(isEdit?item.fileDate:'')+'"></div>';
+  h += '<div class="fg"><label class="fl">接收日期</label><input class="fi" type="date" id="f-receiveDate" value="'+(isEdit?item.receiveDate:'')+'"></div>';
+  h += '</div>';
+
+  // Archive Detail Files
+  h += '<div class="section-title">📎 档案明细</div>';
+  h += '<div id="file-list">';
+  var files = isEdit&&item.files?item.files:[];
+  files.forEach(function(f,fi){
+    h += fileItemHTML(fi,f);
+  });
+  h += '</div>';
+  h += '<button class="btn btn-s" onclick="ledgerAddFile()" style="margin-top:8px">➕ 添加文件</button>';
+
+  // Additional
+  h += '<div class="section-title">🗄 案库信息</div>';
+  h += '<div class="fi-row3">';
+  h += '<div class="fg"><label class="fl">全宗号</label><input class="fi" id="f-fondsNo" value="'+(isEdit?item.fondsNo:'Z001')+'"></div>';
+  h += '<div class="fg"><label class="fl">全宗名称</label><input class="fi" id="f-fondsName" value="'+(isEdit?item.fondsName:'XX集团全宗')+'"></div>';
+  h += '<div class="fg"><label class="fl">案库名称</label><input class="fi" id="f-whName" value="'+(isEdit?item.whName:'')+'"></div>';
+  h += '</div>';
+  h += '<div class="fi-row3">';
+  h += '<div class="fg"><label class="fl">案库号</label><input class="fi" id="f-whNo" value="'+(isEdit?item.whNo:'')+'"></div>';
+  h += '<div class="fg"><label class="fl">案卷号</label><input class="fi" id="f-caseNo" value="'+(isEdit?item.caseNo:'')+'"></div>';
+  h += '<div class="fg"><label class="fl">案卷名称</label><input class="fi" id="f-caseName" value="'+(isEdit?item.caseName:'')+'"></div>';
+  h += '</div>';
+  h += '<div class="fi-row3">';
+  h += '<div class="fg"><label class="fl">卷内顺序号</label><input class="fi" id="f-seqNo" value="'+(isEdit?item.seqNo:'001')+'"></div>';
+  h += '<div class="fg"><label class="fl">借阅状态</label><select class="fs" id="f-borrowStatus"><option value="在库"'+(isEdit&&item.borrowStatus==='在库'?' selected':'')+'>在库</option><option value="借出"'+(isEdit&&item.borrowStatus==='借出'?' selected':'')+'>借出</option></select></div>';
+  h += '<div class="fg"><label class="fl">借用人</label><input class="fi" id="f-borrower" value="'+(isEdit?item.borrower:'-')+'"></div>';
+  h += '</div>';
+  h += '<div class="fi-row3">';
+  h += '<div class="fg"><label class="fl">保存状态</label><select class="fs" id="f-preserveStatus"><option value="正常"'+(isEdit&&item.preserveStatus==='正常'?' selected':'')+'>正常</option><option value="异常"'+(isEdit&&item.preserveStatus==='异常'?' selected':'')+'>异常</option><option value="已销毁"'+(isEdit&&item.preserveStatus==='已销毁'?' selected':'')+'>已销毁</option></select></div>';
+  h += '<div class="fg"><label class="fl">销毁时间</label><input class="fi" type="date" id="f-destroyTime" value="'+(isEdit?item.destroyTime:'')+'"></div>';
+  h += '<div class="fg"><label class="fl">检查结果</label><select class="fs" id="f-checkResult"><option value="合格"'+(isEdit&&item.checkResult==='合格'?' selected':'')+'>合格</option><option value="不合格"'+(isEdit&&item.checkResult==='不合格'?' selected':'')+'>不合格</option></select></div>';
+  h += '</div>';
+  h += '<div class="fi-row3">';
+  h += '<div class="fg"><label class="fl">检查时间</label><input class="fi" type="date" id="f-checkTime" value="'+(isEdit?item.checkTime:'')+'"></div>';
+  h += '';
+  h += '<div class="fg"><label class="fl">提交时间</label><input class="fi" value="'+(isEdit?item.submitTime:new Date().toISOString().slice(0,16).replace('T',' '))+'"></div>';
+  h += '</div>';
+
+  h += '<div class="d-foot"><button class="btn" onclick="S.showNewDrawer=false;S.editItem=null;S.paCreatingLedger=false;render()">取消</button><button class="btn btn-p" onclick="ledgerSave()">'+(S.paCreatingLedger?'保存':(isEdit?'保存修改':'确认新建'))+'</button></div>';
+  h += '</div></div>';
+  return h;
+}
+
+function fileItemHTML(idx,f){
+  f = f||{name:'',summary:'',type:'PDF',fileName:'',fileSize:''};
+  var uploaded = f.fileName ? '<div class="file-upload-row"><div class="fu-icon" style="background:#e6f4ff;color:#1677ff">📄</div><div class="fu-info"><div class="fu-name">'+f.fileName+'</div><div class="fu-size">'+f.fileSize+'</div></div><button class="btn-l danger remove-file" data-fi="'+idx+'">🗑</button></div>' : '';
+  return '<div class="file-item" data-fi="'+idx+'"><div style="flex:1;display:flex;gap:12px;align-items:center;flex-wrap:wrap">'+
+    '<input class="fi" placeholder="文件名" value="'+f.name+'" style="flex:1;min-width:120px" data-field="name">'+
+    '<input class="fi" placeholder="文件摘要" value="'+f.summary+'" style="flex:1;min-width:120px" data-field="summary">'+
+    '<select class="fs" style="width:90px" data-field="type"><option value="PDF"'+(f.type==='PDF'?' selected':'')+'>PDF</option><option value="DOCX"'+(f.type==='DOCX'?' selected':'')+'>DOCX</option><option value="XLSX"'+(f.type==='XLSX'?' selected':'')+'>XLSX</option><option value="ZIP"'+(f.type==='ZIP'?' selected':'')+'>ZIP</option><option value="OFD"'+(f.type==='OFD'?' selected':'')+'>OFD</option><option value="JPG"'+(f.type==='JPG'?' selected':'')+'>JPG</option></select>'+
+    '<button class="btn btn-s upload-trigger" data-fi="'+idx+'">📤 上传文件</button></div>'+
+    '<input type="file" class="file-hidden-input" data-fi="'+idx+'" style="display:none" accept=".pdf,.doc,.docx,.xls,.xlsx,.ofd,.jpg,.png,.zip,.rar">'+
+    uploaded+
+    '<button class="btn-l danger remove-file" data-fi="'+idx+'" style="margin-left:8px;flex-shrink:0">🗑</button></div>';
+}
+
+function detailDrawerHTML(){
+  var d = S.detailItem;
+  var h = '<div class="overlay" id="detail-overlay"><div class="drawer drawer-lg">';
+  h += '<div class="d-head"><h3>档案详情 - '+d.code+'</h3><button class="d-close" id="detail-close">✕</button></div>';
+
+  h += '<div class="section-title">📋 基本信息</div>';
+  h += '<table class="desc-tbl"><tbody>';
+  h += '<tr><td class="dl">流水号</td><td>'+d.sn+'</td><td class="dl">档案号</td><td>'+d.code+'</td></tr>';
+  h += '<tr><td class="dl">年度</td><td>'+d.year+'</td><td class="dl">文件标题</td><td>'+d.title+'</td></tr>';
+  h += '<tr><td class="dl">保密等级</td><td>'+tagHtml(d.secLv)+'</td><td class="dl">实体份数</td><td>'+d.copies+'</td></tr>';
+  h += '<tr><td class="dl">页数</td><td>'+d.pages+'</td><td class="dl">档案摘要</td><td>'+d.summary+'</td></tr>';
+  h += '</tbody></table>';
+
+  h += '<div class="section-title">📂 分类与责任</div>';
+  h += '<table class="desc-tbl"><tbody>';
+  h += '<tr><td class="dl">一级类目</td><td>'+d.cat1+'</td><td class="dl">二级类目</td><td>'+d.cat2+'</td></tr>';
+  h += '<tr><td class="dl">责任人</td><td>'+d.respPerson+'</td><td class="dl">责任部门</td><td>'+d.respDept+'</td></tr>';
+  h += '<tr><td class="dl">移交人</td><td>'+d.transferPerson+'</td><td class="dl">移交部门</td><td>'+d.transferDept+'</td></tr>';
+  h += '<tr><td class="dl">文件日期</td><td>'+d.fileDate+'</td><td class="dl">接收日期</td><td>'+d.receiveDate+'</td></tr>';
+  h += '</tbody></table>';
+
+  h += '<div class="section-title">📎 档案明细</div>';
+  if(d.files&&d.files.length){
+    h += '<table><thead><tr><th>文件名</th><th>文件摘要</th><th>文件类型</th><th>上传文件</th></tr></thead><tbody>';
+    d.files.forEach(function(f){
+      h += '<tr><td>📄 '+f.name+'</td><td>'+f.summary+'</td><td class="td-nw"><span class="tag tag-b">'+f.type+'</span></td><td class="td-nw"><button class="btn-l">📥 下载</button></td></tr>';
+    });
+    h += '</tbody></table>';
+  } else { h += '<div class="text-muted">暂无附件</div>'; }
+
+  h += '<div class="section-title">🗄 案库信息</div>';
+  h += '<table class="desc-tbl"><tbody>';
+  h += '<tr><td class="dl">全宗号</td><td>'+d.fondsNo+'</td><td class="dl">全宗名称</td><td>'+d.fondsName+'</td></tr>';
+  h += '<tr><td class="dl">案库名称</td><td>'+d.whName+'</td><td class="dl">案库号</td><td>'+d.whNo+'</td></tr>';
+  h += '<tr><td class="dl">案卷号</td><td>'+d.caseNo+'</td><td class="dl">案卷名称</td><td>'+d.caseName+'</td></tr>';
+  h += '<tr><td class="dl">卷内顺序号</td><td>'+d.seqNo+'</td><td class="dl">借阅状态</td><td>'+tagHtml(d.borrowStatus)+'</td></tr>';
+  h += '<tr><td class="dl">借用人</td><td>'+d.borrower+'</td><td class="dl">保存状态</td><td>'+tagHtml(d.preserveStatus)+'</td></tr>';
+  h += '</tbody></table>';
+
+  h += '<div class="section-title">🔍 检查与审计</div>';
+  h += '<table class="desc-tbl"><tbody>';
+  h += '<tr><td class="dl">销毁时间</td><td>'+(d.destroyTime||'-')+'</td><td class="dl">检查结果</td><td>'+(d.checkResult==='合格'?tagHtml(d.checkResult):d.checkResult)+'</td></tr>';
+  h += '<tr><td class="dl">检查时间</td><td>'+(d.checkTime||'-')+'</td><td class="dl">提交人</td><td>'+d.submitter+'</td></tr>';
+  h += '<tr><td class="dl">提交时间</td><td>'+d.submitTime+'</td><td class="dl">更新时间</td><td>'+d.updateTime+'</td></tr>';
+  h += '</tbody></table>';
+
+  h += '</div></div>';
+  return h;
+}
+
+function borrowDrawerHTML(){
+  var d = S.borrowItem;
+  var h = '<div class="overlay" id="borrow-overlay"><div class="drawer">';
+  h += '<div class="d-head"><h3>📖 借阅档案</h3><button class="d-close" id="borrow-close">✕</button></div>';
+
+  h += '<div class="borrow-summary"><div class="bs-row"><span class="bs-label">档案编号</span><b>'+d.code+'</b></div>';
+  h += '<div class="bs-row"><span class="bs-label">档案名称</span><b>'+d.title+'</b></div>';
+  h += '<div class="bs-row"><span class="bs-label">保密等级</span>'+tagHtml(d.secLv)+'</div></div>';
+
+  h += '<div class="fg"><label class="fl">借阅类型<span class="req">*</span></label><select class="fs" id="borrow-type"><option value="电子借阅">电子借阅</option><option value="实物借阅">实物借阅</option></select></div>';
+  h += '<div class="fi-row"><div class="fg"><label class="fl">借阅人<span class="req">*</span></label><input class="fi" id="borrow-person" placeholder="请输入借阅人姓名"></div>';
+  h += '<div class="fg"><label class="fl">借阅部门</label><input class="fi" id="borrow-dept" placeholder="请输入部门"></div></div>';
+  h += '<div class="fg"><label class="fl">借阅用途<span class="req">*</span></label><input class="fi" id="borrow-purpose" placeholder="如：工作查考/审计/学术研究..."></div>';
+  h += '<div class="fi-row"><div class="fg"><label class="fl">预计归还日期<span class="req">*</span></label><input class="fi" type="date" id="borrow-return-date"></div>';
+  h += '<div class="fg"><label class="fl">备注</label><textarea class="ft" id="borrow-note" placeholder="选填"></textarea></div></div>';
+
+  h += '<div class="d-foot"><button class="btn" id="borrow-cancel">取消</button><button class="btn btn-p" id="borrow-submit">✅ 提交借阅申请</button></div>';
+  h += '</div></div>';
+  return h;
+}
+
+// ===== Batch Upload Page =====
+function batchUploadHTML(){
+  var pending = BUILD_DOCS.filter(function(d){return d.status==='pending';}).length;
+  var uploaded = BUILD_DOCS.filter(function(d){return d.status==='uploaded';}).length;
+
+  var h = '<div class="page-t">批量上传档案</div>';
+
+  // === Section 1: Archive Creation Documents ===
+  h += '<div class="card">';
+  h += '<div class="card-hd"><h3>📋 档案建档单</h3><span class="text-muted">需先创建建档单，再上传对应压缩包</span></div>';
+
+  // Stats
+  h += '<div class="stat-row">';
+  h += scCard('#e6f4ff','#1677ff','📄',BUILD_DOCS.length,'建档单总数');
+  h += scCard('#fffbe6','#d48806','⏳',pending,'待上传');
+  h += scCard('#f6ffed','#52c41a','✅',uploaded,'已上传');
+  h += '</div>';
+
+  // Toolbar
+  h += '<div class="toolbar"><div class="btns"><button class="btn btn-p" id="batch-new-doc">➕ 新建建档单</button><button class="btn btn-d" id="batch-del-docs">🗑 批量删除</button></div></div>';
+
+  // Table
+  h += '<div class="table-wrap"><table><thead><tr><th>建档单号</th><th>档案号</th><th>档案名称</th><th>门类</th><th class="td-r">预计文件数</th><th>状态</th><th>创建时间</th><th>说明</th><th>操作</th></tr></thead><tbody>';
+  BUILD_DOCS.forEach(function(d,i){
+    h += '<tr><td class="td-nw">'+d.id+'</td><td class="td-nw">'+d.code+'</td><td>'+d.name+'</td><td class="td-nw"><span class="tag tag-b">'+d.cat+'</span></td><td class="td-r">'+d.fileCount+'</td><td>'+(d.status==='pending'?'<span class="tag tag-o">待上传</span>':'<span class="tag tag-g">已上传</span>')+'</td><td class="td-nw">'+d.createTime+'</td><td style="max-width:150px;overflow:hidden;text-overflow:ellipsis">'+d.note+'</td>';
+    h += '<td class="td-nw"><button class="btn-l batch-edit-doc" data-idx="'+i+'">编辑</button><button class="btn-l danger batch-del-doc" data-idx="'+i+'">删除</button></td></tr>';
+  });
+  h += '</tbody></table></div>';
+  h += '</div>';
+
+  // === Section 2: Upload ZIP ===
+  h += '<div class="card">';
+  h += '<div class="card-hd"><h3>📦 上传压缩包</h3><span class="text-muted">ZIP 内子目录名需与档案号一致</span></div>';
+
+  // Upload zone
+  h += '<div class="upload-zone" id="batch-upload-zone" style="padding:40px"><div class="up-icon">🗜️</div><div class="up-text">点击或拖拽 ZIP 压缩包到此区域</div><div class="up-hint" style="font-size:12px;color:var(--text-secondary);margin-top:4px">仅支持 .zip 格式，子目录以档案号命名</div></div>';
+  h += '<input type="file" id="batch-file-input" accept=".zip" style="display:none">';
+
+  if(S.batchZipFile){
+    h += '<div class="file-upload-row" style="margin-top:12px"><div class="fu-icon" style="background:#e6f4ff;color:#1677ff">🗜️</div><div class="fu-info"><div class="fu-name">'+S.batchZipFile.name+'</div><div class="fu-size">'+S.batchZipFile.size+'</div></div><button class="btn-l danger" id="batch-remove-file">🗑</button></div>';
+
+    // Simulated directory structure
+    h += '<hr class="light"><div class="section-title">📂 ZIP 内目录结构（模拟解析）</div>';
+    var mockDirs = ['DA-2025-101','DA-2025-102','DA-2025-103','DA-2025-999'];
+    h += '<div style="font-family:monospace;font-size:13px;background:#fafafa;padding:12px 16px;border-radius:6px;line-height:1.8">';
+    mockDirs.forEach(function(dir){
+      var matched = BUILD_DOCS.some(function(d){return d.code===dir && d.status==='pending';});
+      var icon = matched?'✅':'⚠️';
+      h += '<div>📁 '+dir+'/ &nbsp;'+icon+' '+(matched?'匹配建档单 '+dir:'<span style=\"color:#ff4d4f\">未匹配到待上传建档单</span>')+'</div>';
+    });
+    h += '</div>';
+
+    // Match result
+    var matchCount = mockDirs.filter(function(dir){return BUILD_DOCS.some(function(d){return d.code===dir && d.status==='pending';});}).length;
+    var missCount = mockDirs.length - matchCount;
+    h += '<div style="margin-top:12px;display:flex;gap:16px">';
+    h += '<span style="color:#52c41a">✅ 匹配成功 <b>'+matchCount+'</b> 条</span>';
+    if(missCount>0) h += '<span style="color:#ff4d4f">⚠️ 未匹配 <b>'+missCount+'</b> 条</span>';
+    h += '</div>';
+    h += '<div style="margin-top:12px"><button class="btn btn-p" id="batch-confirm-upload">✅ 确认上传</button></div>';
+  }
+
+  h += '</div>';
+
+  // New doc drawer
+  if(S.batchShowNewDoc) h += batchNewDocHTML();
+
+  return h;
+}
+
+function batchNewDocHTML(){
+  var h = '<div class="overlay" id="batch-doc-overlay"><div class="drawer">';
+  h += '<div class="d-head"><h3>新建建档单</h3><button class="d-close" id="batch-doc-close">✕</button></div>';
+  h += '<div class="fg"><label class="fl">建档单号</label><input class="fi" value="JD-2025-'+String(NEXT_JD).padStart(3,'0')+'" readonly></div>';
+  h += '<div class="fi-row"><div class="fg"><label class="fl">档案号<span class="req">*</span></label><input class="fi" id="batch-code" placeholder="如 DA-2025-106"></div>';
+  h += '<div class="fg"><label class="fl">档案名称<span class="req">*</span></label><input class="fi" id="batch-name" placeholder="档案名称"></div></div>';
+  h += '<div class="fi-row"><div class="fg"><label class="fl">门类<span class="req">*</span></label><select class="fs" id="batch-cat"><option value="文书档案">文书档案</option><option value="科技档案">科技档案</option><option value="会计档案">会计档案</option><option value="人事档案">人事档案</option></select></div>';
+  h += '<div class="fg"><label class="fl">预计文件数</label><input class="fi" type="number" id="batch-fileCount" value="1" min="1"></div></div>';
+  h += '<div class="fg"><label class="fl">说明</label><textarea class="ft" id="batch-note" placeholder="建档说明"></textarea></div>';
+  h += '<div class="d-foot"><button class="btn" id="batch-doc-cancel">取消</button><button class="btn btn-p" id="batch-doc-save">确认创建</button></div>';
+  h += '</div></div>';
+  return h;
+}
+
+// ===== Pre-archive Files Page =====
+function preArchiveHTML(){
+  var pending = PRE_ARCHIVE.filter(function(d){return d.status==='pending';}).length;
+  var done = PRE_ARCHIVE.filter(function(d){return d.status==='done';}).length;
+  var reject = PRE_ARCHIVE.filter(function(d){return d.status==='reject';}).length;
+
+  var h = '<div class="page-t">预归档文件</div>';
+  h += '<div class="stat-row">';
+  h += scCard('#fffbe6','#d48806','⏳',pending,'待归档');
+  h += scCard('#f6ffed','#52c41a','✅',done,'已归档');
+  h += scCard('#fff1f0','#ff4d4f','↩️',reject,'已退回');
+  h += '</div>';
+
+  h += '<div class="card"><div class="toolbar"><div class="btns"><button class="btn btn-p" onclick="S.showPAForm=true;S.paEditItem=null;render()">➕ 新建预归档</button><button class="btn" onclick="S.showImportDrawer=true;S.importStep=1;S.importConfig={mode:\'add\',file:null};render()">📥 导入</button><button class="btn">📤 导出</button></div>';
+  h += '<div class="btns"><div class="search-box"><input placeholder="搜索标题/流水号..."><button>🔍</button></div>';
+  h += '<select class="fs" style="width:110px"><option value="all">全部状态</option><option value="pending">待归档</option><option value="done">已归档</option><option value="reject">已退回</option></select></div></div>';
+
+  h += '<div class="table-wrap"><table><thead><tr>';
+  h += '<th>流水号</th><th>档案来源</th><th>文件标题</th><th>形成年份</th><th>文件日期</th><th class="td-nw">一级类目</th><th class="td-nw">二级分类</th><th class="td-c">实体份数</th><th>提交人</th><th class="td-nw">提交部门</th><th>接收日期</th><th>归档状态</th><th class="td-nw">提交时间</th><th class="td-nw">更新时间</th><th>操作</th>';
+  h += '</tr></thead><tbody>';
+
+  PRE_ARCHIVE.forEach(function(d,i){
+    var st = d.status==='pending'?'<span class="tag tag-o">待归档</span>':d.status==='done'?'<span class="tag tag-g">已归档</span>':'<span class="tag tag-r">已退回</span>';
+    h += '<tr>';
+    h += '<td class="td-nw">'+d.sn+'</td>';
+    h += '<td class="td-nw">'+d.source+'</td>';
+    h += '<td style="max-width:160px;overflow:hidden;text-overflow:ellipsis">'+d.title+'</td>';
+    h += '<td class="td-nw">'+d.year+'</td>';
+    h += '<td class="td-nw">'+d.fileDate+'</td>';
+    h += '<td class="td-nw">'+d.cat1+'</td>';
+    h += '<td class="td-nw">'+d.cat2+'</td>';
+    h += '<td class="td-c">'+d.copies+'</td>';
+    h += '<td>'+d.submitter+'</td>';
+    h += '<td class="td-nw">'+d.submitDept+'</td>';
+    h += '<td class="td-nw">'+d.receiveDate+'</td>';
+    h += '<td class="td-nw">'+st+'</td>';
+    h += '<td class="td-nw">'+d.submitTime+'</td>';
+    h += '<td class="td-nw">'+d.updateTime+'</td>';
+    h += '<td class="td-nw"><button class="btn-l" onclick="S.showPADetail=true;S.paDetailItem=PRE_ARCHIVE['+i+'];render()">明细</button><button class="btn-l" onclick="S.paEditItem=PRE_ARCHIVE['+i+'];S.showPAForm=true;render()">编辑</button>'+(d.status==='pending'?'<button class="btn-l" onclick="paCreateLedger('+i+')">建档</button>':'')+'<button class="btn-l danger">删除</button></td>';
+    h += '</tr>';
+  });
+  h += '</tbody></table></div></div>';
+
+  if(S.showPADetail && S.paDetailItem) h += paDetailDrawerHTML();
+  if(S.showPAForm) h += paFormDrawerHTML();
+  return h;
+}
+
+function paDetailDrawerHTML(){
+  var d = S.paDetailItem;
+  var h = '<div class="overlay" id="pa-detail-overlay" onclick="if(event.target===this){S.showPADetail=false;S.paDetailItem=null;render()}"><div class="drawer">';
+  h += '<div class="d-head"><h3>预归档明细 - '+d.sn+'</h3><button class="d-close" onclick="S.showPADetail=false;S.paDetailItem=null;render()">✕</button></div>';
+  h += '<table class="desc-tbl"><tbody>';
+  h += '<tr><td class="dl">流水号</td><td>'+d.sn+'</td><td class="dl">档案来源</td><td>'+d.source+'</td></tr>';
+  h += '<tr><td class="dl">文件标题</td><td colspan="3">'+d.title+'</td></tr>';
+  h += '<tr><td class="dl">形成年份</td><td>'+d.year+'</td><td class="dl">文件日期</td><td>'+d.fileDate+'</td></tr>';
+  h += '<tr><td class="dl">一级类目</td><td>'+d.cat1+'</td><td class="dl">二级分类</td><td>'+d.cat2+'</td></tr>';
+  h += '<tr><td class="dl">实体份数</td><td>'+d.copies+'</td><td class="dl">归档状态</td><td>'+(d.status==='pending'?'<span class="tag tag-o">待归档</span>':d.status==='done'?'<span class="tag tag-g">已归档</span>':'<span class="tag tag-r">已退回</span>')+'</td></tr>';
+  h += '<tr><td class="dl">提交人</td><td>'+d.submitter+'</td><td class="dl">提交部门</td><td>'+d.submitDept+'</td></tr>';
+  h += '<tr><td class="dl">接收日期</td><td>'+d.receiveDate+'</td><td class="dl">提交时间</td><td>'+d.submitTime+'</td></tr>';
+  h += '<tr><td class="dl">更新时间</td><td colspan="3">'+d.updateTime+'</td></tr>';
+  h += '</tbody></table>';
+
+  h += '<div class="section-title">📎 文件明细</div>';
+  if(d.files&&d.files.length){
+    h += '<table><thead><tr><th>文件名称</th><th>文件摘要</th><th>电子附件</th></tr></thead><tbody>';
+    d.files.forEach(function(f){
+      h += '<tr><td>📄 '+f.name+'</td><td>'+f.summary+'</td><td class="td-nw"><span class="tag tag-b">'+f.type+'</span> <button class="btn-l">📥 下载</button></td></tr>';
+    });
+    h += '</tbody></table>';
+  } else { h += '<div class="text-muted">暂无文件明细</div>'; }
+
+  h += '</div></div>';
+  return h;
+}
+
+function paFormDrawerHTML(){
+  var item = S.paEditItem;
+  var isEdit = !!item;
+  var h = '<div class="overlay" id="pa-form-overlay" onclick="if(event.target===this){S.showPAForm=false;S.paEditItem=null;render()}"><div class="drawer">';
+  h += '<div class="d-head"><h3>'+(isEdit?'编辑预归档':'新建预归档')+'</h3><button class="d-close" onclick="S.showPAForm=false;S.paEditItem=null;render()">✕</button></div>';
+
+  h += '<div class="fi-row"><div class="fg"><label class="fl">流水号</label><input class="fi" value="'+(isEdit?item.sn:'PA-2025-'+String(PRE_ARCHIVE.length+1).padStart(3,'0'))+'" readonly></div>';
+  h += '<div class="fg"><label class="fl">档案来源<span class="req">*</span></label><select class="fs" id="paf-source"><option value="OA系统"'+(isEdit&&item.source==='OA系统'?' selected':'')+'>OA系统</option><option value="财务系统"'+(isEdit&&item.source==='财务系统'?' selected':'')+'>财务系统</option><option value="HR系统"'+(isEdit&&item.source==='HR系统'?' selected':'')+'>HR系统</option><option value="设备管理部"'+(isEdit&&item.source==='设备管理部'?' selected':'')+'>设备管理部</option><option value="品牌部"'+(isEdit&&item.source==='品牌部'?' selected':'')+'>品牌部</option></select></div></div>';
+
+  h += '<div class="fg"><label class="fl">文件标题<span class="req">*</span></label><input class="fi" id="paf-title" value="'+(isEdit?item.title:'')+'"></div>';
+  h += '<div class="fi-row3"><div class="fg"><label class="fl">形成年份<span class="req">*</span></label><input class="fi" id="paf-year" value="'+(isEdit?item.year:'2025')+'"></div>';
+  h += '<div class="fg"><label class="fl">文件日期<span class="req">*</span></label><input class="fi" type="date" id="paf-fileDate" value="'+(isEdit?item.fileDate:'')+'"></div>';
+  h += '<div class="fg"><label class="fl">实体份数</label><input class="fi" type="number" min="1" id="paf-copies" value="'+(isEdit?item.copies:'1')+'"></div></div>';
+
+  h += '<div class="fi-row"><div class="fg"><label class="fl">一级类目<span class="req">*</span></label><select class="fs" id="paf-cat1" onchange="updateCat2(this.value,&quot;paf-cat2&quot;,&quot;&quot;)">'+cat1Options(isEdit?item.cat1:'')+'</select></div>';
+  h += '<div class="fg"><label class="fl">二级分类<span class="req">*</span></label><input class="fi" id="paf-cat2" value="'+(isEdit?item.cat2:'')+'"></div></div>';
+
+  h += '<div class="fi-row"><div class="fg"><label class="fl">提交部门</label><input class="fi" id="paf-submitDept" value="'+(isEdit?item.submitDept:'')+'"></div>';
+  h += '<div class="fg"><label class="fl">接收日期</label><input class="fi" type="date" id="paf-receiveDate" value="'+(isEdit?item.receiveDate:'')+'"></div></div>';
+
+  if(isEdit){
+    h += '<div class="fi-row"><div class="fg"><label class="fl">归档状态</label><select class="fs" id="paf-status"><option value="pending"'+(isEdit&&item.status==='pending'?' selected':'')+'>待归档</option><option value="done"'+(isEdit&&item.status==='done'?' selected':'')+'>已归档</option><option value="reject"'+(isEdit&&item.status==='reject'?' selected':'')+'>已退回</option></select></div></div>';
+  }
+
+  // Files
+  h += '<div class="section-title">📎 文件明细</div>';
+  h += '<div id="paf-file-list">';
+  var files = isEdit&&item.files?item.files:[];
+  files.forEach(function(f,fi){h += paFileItemHTML(fi,f);});
+  h += '</div>';
+  h += '<button class="btn btn-s" onclick="paAddFile()" style="margin-top:8px">➕ 添加文件</button>';
+
+  h += '<div class="d-foot"><button class="btn" onclick="S.showPAForm=false;S.paEditItem=null;render()">取消</button><button class="btn btn-p" onclick="paSave()">'+(isEdit?'保存修改':'确认创建')+'</button></div>';
+  h += '</div></div>';
+  return h;
+}
+
+function paFileItemHTML(idx,f){
+  f = f||{name:'',summary:'',type:'PDF',fileName:'',fileSize:''};
+  return '<div class="file-item" data-pafi="'+idx+'"><div style="flex:1;display:flex;gap:10px;align-items:center;flex-wrap:wrap">'+
+    '<input class="fi" placeholder="文件名称" value="'+f.name+'" style="flex:1;min-width:100px" data-field="name">'+
+    '<input class="fi" placeholder="文件摘要" value="'+f.summary+'" style="flex:1;min-width:100px" data-field="summary">'+
+    '<select class="fs" style="width:85px" data-field="type"><option value="PDF"'+(f.type==='PDF'?' selected':'')+'>PDF</option><option value="DOCX"'+(f.type==='DOCX'?' selected':'')+'>DOCX</option><option value="XLSX"'+(f.type==='XLSX'?' selected':'')+'>XLSX</option><option value="ZIP"'+(f.type==='ZIP'?' selected':'')+'>ZIP</option><option value="PPT"'+(f.type==='PPT'?' selected':'')+'>PPT</option><option value="JPG"'+(f.type==='JPG'?' selected':'')+'>JPG</option></select>'+
+    '<button class="btn-l danger" onclick="paRemoveFile(this)" style="flex-shrink:0">🗑</button></div></div>';
+}
+
+// ===== Receive & Create Archive Page (list) =====
+function receiveCreateHTML(){
+  var h = '<div class="page-t">接收建档</div>';
+  h += '<div class="card"><div class="toolbar"><div class="btns"><button class="btn btn-p" onclick="S.showRAForm=true;S.raEditItem=null;render()">➕ 新建接收建档</button><button class="btn">📤 导出</button></div>';
+  h += '<div class="search-box"><input placeholder="搜索标题/档案号..."><button>🔍</button></div></div>';
+
+  h += '<div class="table-wrap"><table><thead><tr>';
+  h += '<th>流水号</th><th>归档日期</th><th>档案号</th><th>密级</th><th>责任人</th><th class="td-nw">责任部门</th><th>全宗号</th><th>全宗名称</th><th>文件标题</th><th>形成年份</th><th>文件日期</th><th class="td-nw">一级类目</th><th class="td-nw">二级分类</th><th class="td-c">实体份数</th><th>提交人</th><th class="td-nw">提交时间</th><th class="td-nw">更新时间</th><th>操作</th>';
+  h += '</tr></thead><tbody>';
+
+  RECEIVE_ARCHIVES.forEach(function(d,i){
+    var secTag = d.secLv==='机密'?'<span class="tag tag-r">机密</span>':d.secLv==='内部'?'<span class="tag tag-o">内部</span>':'<span class="tag tag-g">公开</span>';
+    h += '<tr>';
+    h += '<td class="td-nw">'+d.sn+'</td><td class="td-nw">'+d.archDate+'</td><td class="td-nw">'+d.code+'</td><td class="td-nw">'+secTag+'</td><td>'+d.respPerson+'</td><td class="td-nw">'+d.respDept+'</td><td class="td-nw">'+d.fondsNo+'</td><td>'+d.fondsName+'</td><td style="max-width:140px;overflow:hidden;text-overflow:ellipsis">'+d.title+'</td><td class="td-nw">'+d.year+'</td><td class="td-nw">'+d.fileDate+'</td><td class="td-nw">'+d.cat1+'</td><td class="td-nw">'+d.cat2+'</td><td class="td-c">'+d.copies+'</td><td>'+d.submitter+'</td><td class="td-nw">'+d.submitTime+'</td><td class="td-nw">'+d.updateTime+'</td>';
+    h += '<td class="td-nw"><button class="btn-l" onclick="S.raDetailItem=RECEIVE_ARCHIVES['+i+'];S.showRADetail=true;render()">明细</button><button class="btn-l" onclick="S.raEditItem=RECEIVE_ARCHIVES['+i+'];S.showRAForm=true;render()">编辑</button><button class="btn-l danger">删除</button></td>';
+    h += '</tr>';
+  });
+  h += '</tbody></table></div><div class="pagination"><span class="pg-info">共 '+RECEIVE_ARCHIVES.length+' 条</span></div>';
+  h += '</div>';
+
+  if(S.showRADetail && S.raDetailItem) h += raDetailDrawerHTML();
+  if(S.showRAForm) h += raFormDrawerHTML();
+  return h;
+}
+
+function raDetailDrawerHTML(){
+  var d=S.raDetailItem;
+  var h='<div class="overlay" onclick="if(event.target===this){S.showRADetail=false;render()}"><div class="drawer">';
+  h+='<div class="d-head"><h3>接收建档明细 - '+d.sn+'</h3><button class="d-close" onclick="S.showRADetail=false;render()">✕</button></div>';
+  h+='<table class="desc-tbl"><tbody>';
+  h+='<tr><td class="dl">流水号</td><td>'+d.sn+'</td><td class="dl">归档日期</td><td>'+d.archDate+'</td></tr>';
+  h+='<tr><td class="dl">档案号</td><td>'+d.code+'</td><td class="dl">密级</td><td>'+(d.secLv==='机密'?'<span class="tag tag-r">机密</span>':d.secLv==='内部'?'<span class="tag tag-o">内部</span>':'<span class="tag tag-g">公开</span>')+'</td></tr>';
+  h+='<tr><td class="dl">责任人</td><td>'+d.respPerson+'</td><td class="dl">责任部门</td><td>'+d.respDept+'</td></tr>';
+  h+='<tr><td class="dl">全宗号</td><td>'+d.fondsNo+'</td><td class="dl">全宗名称</td><td>'+d.fondsName+'</td></tr>';
+  h+='<tr><td class="dl">文件标题</td><td colspan="3">'+d.title+'</td></tr>';
+  h+='<tr><td class="dl">形成年份</td><td>'+d.year+'</td><td class="dl">文件日期</td><td>'+d.fileDate+'</td></tr>';
+  h+='<tr><td class="dl">一级类目</td><td>'+d.cat1+'</td><td class="dl">二级分类</td><td>'+(d.cat2||'-')+'</td></tr>';
+  h+='<tr><td class="dl">实体份数</td><td>'+d.copies+'</td><td class="dl">提交人</td><td>'+d.submitter+'</td></tr>';
+  h+='<tr><td class="dl">提交时间</td><td>'+d.submitTime+'</td><td class="dl">更新时间</td><td>'+d.updateTime+'</td></tr>';
+  h+='</tbody></table>';
+  h+='<div class="section-title">📎 文件明细</div>';
+  if(d.files&&d.files.length){
+    h+='<table><thead><tr><th>文件名称</th><th>文件摘要</th><th>电子附件</th></tr></thead><tbody>';
+    d.files.forEach(function(f){h+='<tr><td>📄 '+f.name+'</td><td>'+f.summary+'</td><td class="td-nw"><span class="tag tag-b">'+f.type+'</span></td></tr>';});
+    h+='</tbody></table>';
+  }else{h+='<div class="text-muted">暂无文件明细</div>';}
+  h+='</div></div>';return h;
+}
+
+function raFormDrawerHTML(){
+  var item=S.raEditItem,isEdit=!!item;
+  var h='<div class="overlay" onclick="if(event.target===this){S.showRAForm=false;render()}"><div class="drawer">';
+  h+='<div class="d-head"><h3>'+(isEdit?'编辑接收建档':'新建接收建档')+'</h3><button class="d-close" onclick="S.showRAForm=false;render()">✕</button></div>';
+
+  // Part 1: Basic info
+  h+='<div class="section-title">📋 基本信息</div>';
+  h+='<div class="fi-row"><div class="fg"><label class="fl">流水号</label><input class="fi" value="'+(isEdit?item.sn:'JS-2025-'+String(NEXT_JS).padStart(3,'0'))+'" readonly></div>';
+  h+='<div class="fg"><label class="fl">档案号<span class="req">*</span></label><input class="fi" id="ra-code" value="'+(isEdit?item.code:'DA-2025-'+String(200+NEXT_JS).padStart(3,'0'))+'" '+(isEdit?'':'readonly')+'></div></div>';
+  h+='<div class="fi-row3"><div class="fg"><label class="fl">归档日期<span class="req">*</span></label><input class="fi" type="date" id="ra-archDate" value="'+(isEdit?item.archDate:new Date().toISOString().slice(0,10))+'"></div>';
+  h+='<div class="fg"><label class="fl">密级<span class="req">*</span></label><select class="fs" id="ra-secLv">'+secLvOptions(isEdit?item.secLv:'内部')+'</select></div>';
+  h+='<div class="fg"></div></div>';
+  h+='<div class="fi-row"><div class="fg"><label class="fl">责任人<span class="req">*</span></label><input class="fi" id="ra-respPerson" value="'+(isEdit?item.respPerson:'')+'"></div>';
+  h+='<div class="fg"><label class="fl">责任部门<span class="req">*</span></label><input class="fi" id="ra-respDept" value="'+(isEdit?item.respDept:'')+'"></div></div>';
+  h+='<div class="fi-row"><div class="fg"><label class="fl">全宗<span class="req">*</span></label><input class="fi" id="ra-fondsNo" readonly style="background:#f5f5f5" value="'+(isEdit?item.fondsNo:(FONDS_DATA[0]?FONDS_DATA[0].code:''))+'"/></div>';
+  h+='<div class="fg"><label class="fl">全宗名称<span class="req">*</span></label><select class="fs" id="ra-fondsName" onchange="updateFondsNo(this.value,&quot;ra-fondsNo&quot;)">'+fondsNameOptions(isEdit?item.fondsName:'XX集团')+'</select></div></div>';
+
+  if(isEdit){
+    // Edit mode: show full fields
+    h+='<div class="fg"><label class="fl">文件标题<span class="req">*</span></label><input class="fi" id="ra-title" value="'+(isEdit?item.title:'')+'"></div>';
+    h+='<div class="fi-row3"><div class="fg"><label class="fl">形成年份</label><input class="fi" id="ra-year" value="'+(isEdit?item.year:'2025')+'"></div>';
+    h+='<div class="fg"><label class="fl">文件日期</label><input class="fi" type="date" id="ra-fileDate" value="'+(isEdit?item.fileDate:'')+'"></div>';
+    h+='<div class="fg"><label class="fl">一级类目</label><select class="fs" id="ra-cat1" onchange="updateCat2(this.value,&quot;ra-cat2&quot;,&quot;&quot;)">'+cat1Options(isEdit?item.cat1:'')+'</select></div></div>';
+    h+='<div class="fi-row"><div class="fg"><label class="fl">二级分类</label><input class="fi" id="ra-cat2" value="'+(isEdit?item.cat2:'')+'"></div>';
+    h+='</div>';
+    h+='<div class="section-title">📎 文件明细</div><div id="ra-file-list">';
+    var files=isEdit&&item.files?item.files:[];
+    files.forEach(function(f,fi){h+=raFileItemHTML(fi,f);});
+    h+='</div><button class="btn btn-s" onclick="raAddFile()" style="margin-top:8px">➕ 添加文件</button>';
+  } else {
+    // New mode: select from pre-archive
+    h+='<div class="section-title">📂 选择预归档记录</div>';
+    var pending=PRE_ARCHIVE.filter(function(d){return d.status==='pending';});
+    if(pending.length){
+      h+='<div style="font-size:12px;color:var(--text-secondary);margin-bottom:8px">勾选预归档记录，其文件明细将自动带入</div>';
+      h+='<table><thead><tr><th style="width:30px">选择</th><th>流水号</th><th>文件标题</th><th>提交人</th><th>文件日期</th></tr></thead><tbody>';
+      pending.forEach(function(d,i){
+        h+='<tr><td><input type="checkbox" class="ra-pa-check" data-pa="'+i+'" onchange="raTogglePA(this)"></td><td class="td-nw">'+d.sn+'</td><td>'+d.title+'</td><td>'+d.submitter+'</td><td class="td-nw">'+d.fileDate+'</td></tr>';
+      });
+      h+='</tbody></table>';
+    }else{h+='<div class="text-muted">暂无待归档记录</div>';}
+    h+='<input type="hidden" id="ra-pa-selected" value="">';
+  }
+
+  h+='<div class="d-foot"><button class="btn" onclick="S.showRAForm=false;render()">取消</button><button class="btn btn-p" onclick="raSave()">'+(isEdit?'保存修改':'确认创建')+'</button></div>';
+  h+='</div></div>';return h;
+}
+function raFileItemHTML(idx,f){f=f||{name:'',summary:'',type:'PDF'};return'<div class="file-item"><div style="flex:1;display:flex;gap:10px;align-items:center"><input class="fi" placeholder="文件名称" value="'+f.name+'" style="flex:1" data-field="name"><input class="fi" placeholder="文件摘要" value="'+f.summary+'" style="flex:1" data-field="summary"><select class="fs" style="width:85px" data-field="type"><option value="PDF"'+(f.type==='PDF'?' selected':'')+'>PDF</option><option value="DOCX"'+(f.type==='DOCX'?' selected':'')+'>DOCX</option><option value="XLSX"'+(f.type==='XLSX'?' selected':'')+'>XLSX</option><option value="ZIP"'+(f.type==='ZIP'?' selected':'')+'>ZIP</option></select><button class="btn-l danger" onclick="this.closest(\'.file-item\').remove()">删除</button></div></div>';}
+
+function raTogglePA(cb){
+  var hidden=document.getElementById('ra-pa-selected');
+  var sel=hidden.value?hidden.value.split(','):[];
+  var pa=cb.getAttribute('data-pa');
+  if(cb.checked){if(sel.indexOf(pa)<0)sel.push(pa);}else{var i=sel.indexOf(pa);if(i>=0)sel.splice(i,1);}
+  hidden.value=sel.join(',');
+}
+
+function raAddFile(){var fl=document.getElementById('ra-file-list');if(!fl)return;var idx=fl.querySelectorAll('.file-item').length;var div=document.createElement('div');div.innerHTML=raFileItemHTML(idx,null);fl.appendChild(div.firstElementChild);}
+function raSave(){
+  var isEdit=!!S.raEditItem;
+  var now=new Date().toISOString().slice(0,16).replace('T',' ');
+  if(isEdit){
+    var title=(document.getElementById('ra-title')||{}).value||'';
+    if(!title.trim()){toast('请输入文件标题');return;}
+    var files=[],fl=document.getElementById('ra-file-list');
+    if(fl)fl.querySelectorAll('.file-item').forEach(function(fi){files.push({name:(fi.querySelector('[data-field=name]')||{}).value||'',summary:(fi.querySelector('[data-field=summary]')||{}).value||'',type:(fi.querySelector('[data-field=type]')||{}).value||'PDF'});});
+    var data={sn:S.raEditItem.sn,archDate:(document.getElementById('ra-archDate')||{}).value||'',code:(document.getElementById('ra-code')||{}).value||'',secLv:(document.getElementById('ra-secLv')||{}).value||'',respPerson:(document.getElementById('ra-respPerson')||{}).value||'',respDept:(document.getElementById('ra-respDept')||{}).value||'',fondsNo:(document.getElementById('ra-fondsNo')||{}).value||'',fondsName:(document.getElementById('ra-fondsName')||{}).value||'',title:title.trim(),year:(document.getElementById('ra-year')||{}).value||'',fileDate:(document.getElementById('ra-fileDate')||{}).value||'',cat1:(document.getElementById('ra-cat1')||{}).value||'',cat2:(document.getElementById('ra-cat2')||{}).value||'',copies:1,submitter:'管理员',submitTime:S.raEditItem.submitTime,updateTime:now,files:files};
+    var idx=RECEIVE_ARCHIVES.indexOf(S.raEditItem);if(idx>=0){RECEIVE_ARCHIVES[idx]=data;toast('修改成功');}
+  } else {
+    // New: build from basic fields + selected pre-archive files
+    var archDate=(document.getElementById('ra-archDate')||{}).value||'';
+    var code=(document.getElementById('ra-code')||{}).value||'';
+    if(!archDate||!code){toast('请填写归档日期和档案号');return;}
+    var hidden=document.getElementById('ra-pa-selected');
+    var selIdx=hidden&&hidden.value?hidden.value.split(',').map(Number):[];
+    var allFiles=[],title='',cat1='',cat2='',year='',fileDate='',copies=0;
+    var pending=PRE_ARCHIVE.filter(function(d){return d.status==='pending';});
+    selIdx.forEach(function(i){
+      var pa=pending[i];if(!pa)return;
+      if(!title)title=pa.title;if(!cat1)cat1=pa.cat1;if(!cat2)cat2=pa.cat2;if(!year)year=pa.year;if(!fileDate)fileDate=pa.fileDate;
+      copies+=pa.copies;if(pa.files)allFiles=allFiles.concat(pa.files);
+      pa.status='done';
+    });
+    if(!title)title='接收建档-'+code;
+    var data={sn:'JS-2025-'+String(NEXT_JS).padStart(3,'0'),archDate:archDate,code:code,secLv:(document.getElementById('ra-secLv')||{}).value||'内部',respPerson:(document.getElementById('ra-respPerson')||{}).value||'',respDept:(document.getElementById('ra-respDept')||{}).value||'',fondsNo:(document.getElementById('ra-fondsNo')||{}).value||'',fondsName:(document.getElementById('ra-fondsName')||{}).value||'',title:title,year:year||'2025',fileDate:fileDate||'',cat1:cat1||'文书档案',cat2:cat2||'',copies:copies||1,submitter:'管理员',submitTime:now,updateTime:now,files:allFiles};
+    RECEIVE_ARCHIVES.unshift(data);NEXT_JS++;toast('创建成功');
+  }
+  S.showRAForm=false;S.raEditItem=null;render();
+}
+
+// ===== Warehouse Storage Page =====
+function warehouseStorageHTML(){
+  var h='<div class="page-t">案库管理</div>';
+  h+='<div class="stat-row">'+scCard('#e6f4ff','#1677ff','🏭',WAREHOUSES.length,'案库总数')+scCard('#f6ffed','#52c41a','📐',WAREHOUSES.reduce(function(s,d){return s+d.area;},0),'总面积(m²)')+'</div>';
+  h+='<div class="card"><div class="toolbar"><div class="btns"><button class="btn btn-p" onclick="wsOpenForm(null)">➕ 新建案库</button><button class="btn">📤 导出</button></div>';
+  h+='<div class="search-box"><input placeholder="搜索..."><button>🔍</button></div></div>';
+  h+='<div class="table-wrap"><table><thead><tr><th>流水号</th><th>案库号</th><th>案库名称</th><th>归属全宗</th><th>全宗号</th><th>归属公司</th><th class="td-r">库房面积</th><th>案库地址</th><th>提交人</th><th class="td-nw">提交时间</th><th class="td-nw">更新时间</th><th>操作</th></tr></thead><tbody>';
+  WAREHOUSES.forEach(function(d,i){
+    h+='<tr><td class="td-nw">'+d.sn+'</td><td class="td-nw">'+d.code+'</td><td>'+d.name+'</td><td>'+d.fonds+'</td><td class="td-nw">'+d.fondsNo+'</td><td>'+d.company+'</td><td class="td-r">'+d.area+'</td><td>'+d.addr+'</td><td>'+d.submitter+'</td><td class="td-nw">'+d.submitTime+'</td><td class="td-nw">'+d.updateTime+'</td>';
+    h+='<td class="td-nw"><button class="btn-l" onclick="wsOpenDetail('+i+')">明细</button><button class="btn-l" onclick="wsOpenForm('+i+')">编辑</button><button class="btn-l danger" onclick="wsDelete('+i+')">删除</button></td></tr>';
+  });
+  h+='</tbody></table></div></div>';
+  if(S.wsShowDetail&&S.wsDetailItem)h+=wsDetailDrawer();
+  if(S.wsShowForm)h+=wsFormDrawer();
+  return h;
+}
+function wsOpenDetail(idx){S.wsDetailItem=WAREHOUSES[idx];S.wsShowDetail=true;render();}
+function wsOpenForm(idx){S.wsEditItem=idx!=null?WAREHOUSES[idx]:null;S.wsShowForm=true;render();}
+function wsDelete(idx){if(confirm('确认删除该案库吗？')){WAREHOUSES.splice(idx,1);toast('删除成功');render();}}
+function wsDetailDrawer(){
+  var d=S.wsDetailItem;
+  var h='<div class="overlay" onclick="if(event.target===this){S.wsShowDetail=false;render()}"><div class="drawer">';
+  h+='<div class="d-head"><h3>案库明细 - '+d.sn+'</h3><button class="d-close" onclick="S.wsShowDetail=false;render()">✕</button></div>';
+  h+='<table class="desc-tbl"><tbody>';
+  h+='<tr><td class="dl">流水号</td><td>'+d.sn+'</td><td class="dl">案库号</td><td>'+d.code+'</td></tr>';
+  h+='<tr><td class="dl">案库名称</td><td>'+d.name+'</td><td class="dl">归属全宗</td><td>'+d.fonds+'</td></tr>';
+  h+='<tr><td class="dl">全宗号</td><td>'+d.fondsNo+'</td><td class="dl">归属公司</td><td>'+d.company+'</td></tr>';
+  h+='<tr><td class="dl">库房面积</td><td>'+d.area+' m²</td><td class="dl">案库地址</td><td>'+d.addr+'</td></tr>';
+  h+='<tr><td class="dl">提交人</td><td>'+d.submitter+'</td><td class="dl">提交时间</td><td>'+d.submitTime+'</td></tr>';
+  h+='<tr><td class="dl">更新时间</td><td colspan="3">'+d.updateTime+'</td></tr>';
+  h+='</tbody></table></div></div>';return h;
+}
+function wsFormDrawer(){
+  var item=S.wsEditItem,isEdit=!!item,now=new Date().toISOString().slice(0,16).replace('T',' ');
+  var h='<div class="overlay" onclick="if(event.target===this){S.wsShowForm=false;render()}"><div class="drawer">';
+  h+='<div class="d-head"><h3>'+(isEdit?'编辑案库':'新建案库')+'</h3><button class="d-close" onclick="S.wsShowForm=false;render()">✕</button></div>';
+  h+='<div class="fi-row"><div class="fg"><label class="fl">流水号</label><input class="fi" value="'+(isEdit?item.sn:'AK-2025-'+String(WAREHOUSES.length+1).padStart(3,'0'))+'" readonly></div>';
+  h+='<div class="fg"><label class="fl">案库号<span class="req">*</span></label><input class="fi" id="ws-code" value="'+(isEdit?item.code:'')+'"></div></div>';
+  h+='<div class="fg"><label class="fl">案库名称<span class="req">*</span></label><input class="fi" id="ws-name" value="'+(isEdit?item.name:'')+'"></div>';
+  h+='<div class="fi-row"><div class="fg"><label class="fl">归属全宗<span class="req">*</span></label><select class="fs" id="ws-fonds" onchange="updateFondsNo(this.value,&quot;ws-fondsNo&quot;)">'+fondsNameOptions(isEdit?item.fonds:'XX集团')+'</select></div>';
+  h+='<div class="fg"><label class="fl">全宗号<span class="req">*</span></label><input class="fi" id="ws-fondsNo" readonly style="background:#f5f5f5" value="'+(isEdit?item.fondsNo:(FONDS_DATA[0]?FONDS_DATA[0].code:''))+'"/></div></div>';
+  h+='<div class="fi-row"><div class="fg"><label class="fl">归属公司</label><input class="fi" id="ws-company" value="'+(isEdit?item.company:'')+'"></div>';
+  h+='<div class="fg"><label class="fl">库房面积(m²)</label><input class="fi" type="number" id="ws-area" value="'+(isEdit?item.area:'')+'"></div></div>';
+  h+='<div class="fg"><label class="fl">案库地址</label><input class="fi" id="ws-addr" value="'+(isEdit?item.addr:'')+'"></div>';
+  h+='';
+  h+='<div class="d-foot"><button class="btn" onclick="S.wsShowForm=false;render()">取消</button><button class="btn btn-p" onclick="wsSave()">'+(isEdit?'保存修改':'确认创建')+'</button></div>';
+  h+='</div></div>';return h;
+}
+function wsSave(){
+  var isEdit=!!S.wsEditItem,now=new Date().toISOString().slice(0,16).replace('T',' ');
+  var code=(document.getElementById('ws-code')||{}).value||'',name=(document.getElementById('ws-name')||{}).value||'';
+  if(!code||!name){toast('请填写案库号和案库名称');return;}
+  var data={sn:isEdit?S.wsEditItem.sn:'AK-2025-'+String(WAREHOUSES.length+1).padStart(3,'0'),code:code,name:name,fonds:(document.getElementById('ws-fonds')||{}).value||'',fondsNo:(document.getElementById('ws-fondsNo')||{}).value||'',company:(document.getElementById('ws-company')||{}).value||'',area:parseInt((document.getElementById('ws-area')||{}).value)||0,addr:(document.getElementById('ws-addr')||{}).value||'',submitter:'管理员',submitTime:isEdit?S.wsEditItem.submitTime:now,updateTime:now};
+  if(isEdit){var idx=WAREHOUSES.indexOf(S.wsEditItem);if(idx>=0){WAREHOUSES[idx]=data;toast('修改成功');}}else{WAREHOUSES.unshift(data);toast('创建成功');}
+  S.wsShowForm=false;S.wsEditItem=null;render();
+}
+
+// ===== Config Pages =====
+function cfgTableHTML(data,title,label,cols,cellFn){
+  window._cfgData=data;window._cfgCols=cols;window._cfgLabel=label;
+  var h='<div class="page-t">'+title+'</div>';
+  h+='<div class="card"><div class="toolbar"><div class="btns"><button class="btn btn-p" onclick="cfgOpenForm(null)">➕ 新建'+label+'</button></div>';
+  h+='<div class="search-box"><input placeholder="搜索..."><button>🔍</button></div></div>';
+  h+='<div class="table-wrap"><table><thead><tr>';
+  cols.forEach(function(c){h+='<th>'+c.split(':')[1]+'</th>';});
+  h+='<th>操作</th></tr></thead><tbody>';
+  data.forEach(function(d,i){
+    h+='<tr>';
+    cols.forEach(function(c,j){var key=c.split(':')[0],val=d[key];if(cellFn){var cu=cellFn(d);if(cu[j]!=null)val=cu[j];}h+='<td class="td-nw">'+(val!=null?val:'-')+'</td>';});
+    h+='<td class="td-nw"><button class="btn-l" onclick="cfgOpenDetail('+i+')">明细</button><button class="btn-l" onclick="abOpenForm('+i+')">编辑</button><button class="btn-l danger" onclick="cfgDelete('+i+')">删除</button></td></tr>';
+  });
+  h+='</tbody></table></div></div>';
+  if(S.cfgShowDetail&&S.cfgDetailItem)h+=cfgDetailDrawer();
+  if(S.cfgShowForm)h+=cfgFormDrawer();
+  return h;
+}
+function cfgOpenDetail(idx){S.cfgDetailItem=window._cfgData[idx];S.cfgDetailCols=window._cfgCols;S.cfgShowDetail=true;render();}
+function cfgOpenForm(idx){S.cfgEditItem=idx!=null?window._cfgData[idx]:null;S.cfgDataRef=window._cfgData;S.cfgFormFields=window._cfgFormFlds;S.cfgLabel=window._cfgLabel;S.cfgShowForm=true;render();}
+function cfgDelete(idx){if(confirm('确认删除？')){window._cfgData.splice(idx,1);toast('删除成功');render();}}
+function cfgDetailDrawer(){
+  var d=S.cfgDetailItem,cols=S.cfgDetailCols||[];
+  var h='<div class="overlay" onclick="if(event.target===this){S.cfgShowDetail=false;render()}"><div class="drawer">';
+  h+='<div class="d-head"><h3>明细</h3><button class="d-close" onclick="S.cfgShowDetail=false;render()">✕</button></div>';
+  h+='<table class="desc-tbl"><tbody>';
+  cols.forEach(function(c){var p=c.split(':');h+='<tr><td class="dl">'+p[1]+'</td><td>'+(d[p[0]]||'-')+'</td></tr>';});
+  h+='</tbody></table></div></div>';return h;
+}
+function cfgFormDrawer(){
+  var item=S.cfgEditItem,fields=S.cfgFormFields||[],isEdit=!!item,today=new Date().toISOString().slice(0,10);
+  var h='<div class="overlay" onclick="if(event.target===this){S.cfgShowForm=false;render()}"><div class="drawer">';
+  h+='<div class="d-head"><h3>'+(isEdit?'编辑':'新建')+S.cfgLabel+'</h3><button class="d-close" onclick="S.cfgShowForm=false;render()">✕</button></div>';
+  fields.forEach(function(f){
+    var p=f.split(':'),key=p[0],lbl=p[1],type=p[2]||'text';
+    h+='<div class="fg"><label class="fl">'+lbl+'</label>';
+    if(type==='readonly'){
+      h+='<input class="fi" id="cgf-'+key+'" value="'+(isEdit?item[key]||'':'')+'" readonly style="background:#f5f5f5">';
+    } else if(type.startsWith('select:')){
+      var optType=type.split(':')[1];
+      if(optType==='fondsNames'){
+	        h+='<select class="fs" id="cgf-'+key+'" onchange="updateFondsNo(this.value,&quot;cgf-fondsNo&quot;)">'+fondsNameOptions(isEdit?item[key]:'')+'</select>';
+      } else if(optType==='people'){
+        h+='<select class="fs" id="cgf-'+key+'">'+peopleOptions(isEdit?item[key]:'')+'</select>';
+      } else {
+        var opts=optType.split(',');h+='<select class="fs" id="cgf-'+key+'">';
+        opts.forEach(function(o){h+='<option value="'+o+'"'+(isEdit&&item[key]===o?' selected':'')+'>'+o+'</option>';});h+='</select>';
+      }
+    } else {
+      var val=isEdit?item[key]||'':(type==='date'?today:'');
+      h+='<input class="fi" id="cgf-'+key+'" value="'+val+'"'+(type==='date'?' type="date"':'')+(type==='number'?' type="number"':'')+'>';
+    }
+    h+='</div>';
+  });
+  h+='<div class="d-foot"><button class="btn" onclick="S.cfgShowForm=false;render()">取消</button><button class="btn btn-p" onclick="cfgSave()">'+(isEdit?'保存修改':'确认创建')+'</button></div>';
+  h+='</div></div>';return h;
+}
+function cfgSave(){
+  var data=window._cfgData,fields=S.cfgFormFields||[],isEdit=!!S.cfgEditItem,now=new Date().toISOString().slice(0,16).replace('T',' ');
+  if(!data)return;var obj={};
+  fields.forEach(function(f){var key=f.split(':')[0],el=document.getElementById('cgf-'+key);obj[key]=el?el.value:'';});
+  if(S._catParent){obj.parent=S._catParent.name;obj.level=2;delete S._catParent;}
+  if(isEdit){var idx=data.indexOf(S.cfgEditItem);if(idx>=0){var oldName=data[idx].name;for(var k in obj)data[idx][k]=obj[k];data[idx].updateTime=now;if(data[idx].level===1&&obj.name&&oldName!==obj.name){data.forEach(function(d){if(d.parent===oldName)d.parent=obj.name;});}toast('修改成功');}}
+  else{obj.submitTime=now;obj.updateTime=now;if(!obj.sn)obj.sn='QZ-2025-'+String(data.length+1).padStart(3,'0');if(!obj.submitter)obj.submitter='管理员';if(!obj.status)obj.status='启用';data.unshift(obj);toast('创建成功');}
+  S.cfgShowForm=false;S.cfgEditItem=null;S.catTreeSel=null;render();
+}
+
+function fondsHTML(){
+  window._cfgData=FONDS_DATA;window._cfgFormFlds=['code:全宗号:text','name:全宗名称:text','desc:描述:text'];window._cfgLabel='全宗';
+  var h='<div class="page-t">全宗管理</div>';
+  h+='<div class="card"><div class="toolbar"><div class="btns"><button class="btn btn-p" onclick="cfgOpenForm(null)">➕ 新建全宗</button></div>';
+  h+='<div class="search-box"><input placeholder="搜索..."><button>🔍</button></div></div>';
+  h+='<div class="table-wrap"><table><thead><tr><th>流水号</th><th>全宗号</th><th>全宗名称</th><th>描述</th><th>状态</th><th>提交人</th><th>提交时间</th><th>更新时间</th><th>操作</th></tr></thead><tbody>';
+  FONDS_DATA.forEach(function(d,i){
+    h+='<tr><td class="td-nw">'+d.sn+'</td><td class="td-nw">'+d.code+'</td><td>'+d.name+'</td><td style="max-width:160px;overflow:hidden;text-overflow:ellipsis">'+d.desc+'</td>';
+    h+='<td class="td-nw"><span class="switch-wrap" onclick="fondsToggle('+i+')"><span class="switch-slider'+(d.status==='启用'?' on':'')+'"></span></span></td>';
+    h+='<td>'+d.submitter+'</td><td class="td-nw">'+d.submitTime+'</td><td class="td-nw">'+d.updateTime+'</td>';
+    h+='<td class="td-nw"><button class="btn-l" onclick="cfgOpenForm('+i+')">编辑</button><button class="btn-l danger" onclick="cfgDelete('+i+')">删除</button></td></tr>';
+  });
+  h+='</tbody></table></div></div>';
+  if(S.cfgShowForm)h+=cfgFormDrawer();
+  return h;
+}
+function fondsToggle(idx){
+  var d=FONDS_DATA[idx];d.status=d.status==='启用'?'停用':'启用';d.updateTime=new Date().toISOString().slice(0,16).replace('T',' ');
+  render();toast('状态已切换');
+}
+function secLevelHTML(){
+  window._cfgData=SEC_LEVELS;window._cfgFormFlds=['name:密级名称:text','desc:密级说明:text'];window._cfgLabel='密级';
+  var h='<div class="page-t">密级设置</div>';
+  h+='<div class="card"><div class="toolbar"><div class="btns"><button class="btn btn-p" onclick="cfgOpenForm(null)">➕ 新建密级</button></div></div>';
+  h+='<div class="table-wrap"><table><thead><tr><th>流水号</th><th>密级名称</th><th>密级说明</th><th>提交人</th><th>提交时间</th><th>更新时间</th><th>操作</th></tr></thead><tbody>';
+  SEC_LEVELS.forEach(function(d,i){
+    h+='<tr><td class="td-nw">'+d.sn+'</td><td>'+d.name+'</td><td style="max-width:200px;overflow:hidden;text-overflow:ellipsis">'+d.desc+'</td><td>'+d.submitter+'</td><td class="td-nw">'+d.submitTime+'</td><td class="td-nw">'+d.updateTime+'</td>';
+    h+='<td class="td-nw"><button class="btn-l" onclick="cfgOpenForm('+i+')">编辑</button><button class="btn-l danger" onclick="cfgDelete('+i+')">删除</button></td></tr>';
+  });
+  h+='</tbody></table></div></div>';
+  if(S.cfgShowForm)h+=cfgFormDrawer();
+	  return h;
+	}
+
+	function catMgrHTML(){
+  window._cfgData=CATEGORIES;
+  var topCats=CATEGORIES.filter(function(d){return d.level===1;});
+  var rows=[];
+  topCats.forEach(function(p){
+    rows.push(p);
+    CATEGORIES.filter(function(d){return d.level===2&&d.parent===p.name;}).forEach(function(s){rows.push(s);});
+  });
+  var h='<div class="page-t">类目管理</div>';
+  h+='<div class="card"><div class="toolbar"><div class="btns"><button class="btn btn-p" onclick="catNewTop()">➕ 新增一级类目</button></div></div>';
+  h+='<table><thead><tr><th>编码</th><th>名称</th><th>上级类目</th><th>层级</th><th>描述</th><th>操作</th></tr></thead><tbody>';
+  rows.forEach(function(d){
+    var idx=CATEGORIES.indexOf(d),isL1=d.level===1;
+    h+='<tr>';
+    h+='<td class="td-nw">'+(isL1?d.code:'')+'</td>';
+    h+='<td>'+(isL1?'📁 ':'　└ ')+d.name+'</td>';
+    h+='<td>'+(isL1?'-':d.parent)+'</td>';
+    h+='<td>'+(isL1?'<span class="tag tag-b">一级</span>':'<span class="tag tag-o">二级</span>')+'</td>';
+    h+='<td style="max-width:180px;overflow:hidden;text-overflow:ellipsis">'+d.desc+'</td>';
+    h+='<td class="td-nw"><button class="btn-l" onclick="catEdit('+idx+')">编辑</button><button class="btn-l danger" onclick="catDelete('+idx+')">删除</button>'+(isL1?'<button class="btn-l" onclick="catAddSub('+idx+')">+ 子类目</button>':'')+'</td></tr>';
+  });
+  h+='</tbody></table></div>';
+  if(S.cfgShowForm)h+=cfgFormDrawer();
+  return h;
+}
+function catAddSub(idx){var p=CATEGORIES[idx];S.catTreeSel=p;catNewSub();}
+
+// ===== Select option helpers =====
+function fondsOptions(sel){var h='';FONDS_DATA.forEach(function(d){h+='<option value="'+d.code+'"'+(sel===d.code?' selected':'')+'>'+d.name+' ('+d.code+')</option>';});return h;}
+function fondsNameOptions(sel){var h='';FONDS_DATA.forEach(function(d){h+='<option value="'+d.name+'"'+(sel===d.name?' selected':'')+'>'+d.name+'</option>';});return h;}
+function secLvOptions(sel){var h='';SEC_LEVELS.forEach(function(d){h+='<option value="'+d.name+'"'+(sel===d.name?' selected':'')+'>'+d.name+'</option>';});return h;}
+function cat1Options(sel){var h='';CATEGORIES.filter(function(d){return d.level===1;}).forEach(function(d){h+='<option value="'+d.name+'"'+(sel===d.name?' selected':'')+'>'+d.name+'</option>';});return h;}
+function cat2Options(sel){var h='';CATEGORIES.filter(function(d){return d.level===2;}).forEach(function(d){h+='<option value="'+d.name+'"'+(sel===d.name?' selected':'')+'>'+d.name+'</option>';});return h;}
+
+function peopleOptions(sel){var seen={},h='';[].concat(LEDGER||[],RECEIVE_ARCHIVES||[],PRE_ARCHIVE||[]).forEach(function(d){var n=(d.respPerson||d.submitter||'').trim();if(n&&!seen[n]){seen[n]=1;h+='<option value="'+n+'"'+(sel===n?' selected':'')+'>'+n+'</option>';}});return h||'<option>管理员</option>';}
+function updateCat2(cat1Name,cat2Id,curSel){
+  var el=document.getElementById(cat2Id);if(!el)return;
+  var h='<option value="">-- 请选择 --</option>';
+  CATEGORIES.filter(function(d){return d.level===2&&d.parent===cat1Name;}).forEach(function(d){h+='<option value="'+d.name+'"'+(curSel===d.name?' selected':'')+'>'+d.name+'</option>';});
+  el.innerHTML=h;
+function updateFondsNo(fondsName,fondsNoId){var el=document.getElementById(fondsNoId);if(!el)return;var found=FONDS_DATA.find(function(d){return d.name===fondsName;});el.value=found?found.code:"";}
+}
+function catNewTop(){window._cfgFormFlds=['name:名称:text','desc:描述:text'];window._cfgData=CATEGORIES;window._cfgLabel='一级类目';cfgOpenForm(null);}
+function catNewSub(){if(!S.catTreeSel)return;var p=S.catTreeSel;window._cfgFormFlds=['name:名称:text','desc:描述:text'];window._cfgData=CATEGORIES;window._cfgLabel='二级类目';S._catParent=p;cfgOpenForm(null);}
+function catDetail(idx){window._cfgData=CATEGORIES;window._cfgCols=['sn:流水号','code:编码','name:名称','parent:上级类目','level:层级','sort:排序','status:状态','submitter:提交人','submitTime:提交时间','updateTime:更新时间'];S.cfgDetailItem=CATEGORIES[idx];S.cfgDetailCols=window._cfgCols;S.cfgShowDetail=true;render();}
+function catEdit(idx){window._cfgFormFlds=['name:名称:text','desc:描述:text'];window._cfgData=CATEGORIES;window._cfgLabel='类目';cfgOpenForm(idx);}
+function catDelete(idx){var d=CATEGORIES[idx];var hasChild=CATEGORIES.some(function(c){return c.parent===d.name;});if(hasChild){toast('该一级类目下存在子类目，请先删除子类目');return;}if(confirm('确认删除？')){CATEGORIES.splice(idx,1);toast('删除成功');render();}}
+
+// ===== Archive Box Page =====
+function archiveBoxHTML(){
+  window._cfgData=ARCHIVE_BOXES;window._cfgFormFlds=['code:盒号:text','barcode:条形码:text','spec:盒规格:text','fondsName:所属全宗:select:fondsNames','fondsNo:全宗号:readonly','company:所属公司:text','dept:所属部门:text','startCase:开始案卷号:text','endCase:结束案卷号:text','packer:装盒人:select:people','packDate:装盒日期:date','checker:检查人:select:people','checkTime:检查时间:date','cabinet:所在柜:text'];window._cfgLabel='档案盒';
+  var h='<div class="page-t">档案盒管理</div>';
+  h+='<div class="card"><div class="toolbar"><div class="btns"><button class="btn btn-p" onclick="abOpenForm(null)">➕ 新建档案盒</button></div></div>';
+  h+='<div class="table-wrap"><table><thead><tr><th>流水号</th><th>盒号</th><th>条形码</th><th>盒规格</th><th>全宗号</th><th>全宗名称</th><th>所属公司</th><th>所属部门</th><th>开始案卷号</th><th>结束案卷号</th><th>装盒人</th><th>装盒日期</th><th>检查人</th><th>检查时间</th><th>入库案库</th><th>所在柜</th><th>上架状态</th><th>提交人</th><th class="td-nw">提交时间</th><th class="td-nw">更新时间</th><th class="sticky-col">操作</th></tr></thead><tbody>';
+  ARCHIVE_BOXES.forEach(function(d,i){
+    h+='<tr><td class="td-nw">'+d.sn+'</td><td class="td-nw">'+d.code+'</td><td class="td-nw">'+d.barcode+'</td><td>'+d.spec+'</td><td class="td-nw">'+d.fondsNo+'</td><td>'+d.fondsName+'</td><td>'+d.company+'</td><td>'+d.dept+'</td><td class="td-nw">'+d.startCase+'</td><td class="td-nw">'+d.endCase+'</td><td>'+d.packer+'</td><td class="td-nw">'+d.packDate+'</td><td>'+d.checker+'</td><td class="td-nw">'+d.checkTime+'</td><td>'+d.inWH+'</td><td>'+d.cabinet+'</td><td class="td-nw"><span class="switch-wrap" onclick="abToggleShelve('+i+')"><span class="switch-slider'+(d.shelved?' on':'')+'"></span></span></td><td>'+d.submitter+'</td><td class="td-nw">'+d.submitTime+'</td><td class="td-nw">'+d.updateTime+'</td>';
+    h+='<td class="td-nw sticky-col"><button class="btn-l" onclick="abOpenDetail('+i+')">明细</button><button class="btn-l" onclick="cfgOpenForm('+i+')">编辑</button><button class="btn-l danger" onclick="cfgDelete('+i+')">删除</button></td></tr>';
+  });
+  h+='</tbody></table></div></div>';
+  if(S.abShowDetail&&S.abDetailItem)h+=abDetailDrawer();
+  if(S.abShowForm)h+=abFormDrawer();
+  if(S.abCaseSelectOpen)h+=abCaseSelectDrawer();
+  return h;
+}
+function abToggleShelve(idx){var d=ARCHIVE_BOXES[idx];d.shelved=!d.shelved;d.updateTime=new Date().toISOString().slice(0,16).replace("T"," ");render();}
+function abOpenDetail(idx){S.abDetailItem=ARCHIVE_BOXES[idx];S.abShowDetail=true;render();}
+function abDetailDrawer(){var d=S.abDetailItem;
+  var h='<div class="overlay" onclick="if(event.target===this){S.abShowDetail=false;render()}"><div class="drawer">';
+  h+='<div class="d-head"><h3>档案盒明细 - '+d.sn+'</h3><button class="d-close" onclick="S.abShowDetail=false;render()">✕</button></div>';
+  h+='<table class="desc-tbl"><tbody>';
+  h+='<tr><td class="dl">流水号</td><td>'+d.sn+'</td><td class="dl">盒号</td><td>'+d.code+'</td></tr>';
+  h+='<tr><td class="dl">条形码</td><td>'+d.barcode+'</td><td class="dl">盒规格</td><td>'+d.spec+'</td></tr>';
+  h+='<tr><td class="dl">全宗号</td><td>'+d.fondsNo+'</td><td class="dl">全宗名称</td><td>'+d.fondsName+'</td></tr>';
+  h+='<tr><td class="dl">所属公司</td><td>'+d.company+'</td><td class="dl">所属部门</td><td>'+d.dept+'</td></tr>';
+  h+='<tr><td class="dl">开始案卷号</td><td>'+d.startCase+'</td><td class="dl">结束案卷号</td><td>'+d.endCase+'</td></tr>';
+  h+='<tr><td class="dl">装盒人</td><td>'+d.packer+'</td><td class="dl">装盒日期</td><td>'+d.packDate+'</td></tr>';
+  h+='<tr><td class="dl">检查人</td><td>'+d.checker+'</td><td class="dl">检查时间</td><td>'+d.checkTime+'</td></tr>';
+  h+='<tr><td class="dl">入库案库</td><td>'+d.inWH+'</td><td class="dl">所在柜</td><td>'+d.cabinet+'</td></tr>';
+  h+='<tr><td class="dl">提交人</td><td>'+d.submitter+'</td><td class="dl">提交时间</td><td>'+d.submitTime+'</td></tr>';
+  h+='<tr><td class="dl">更新时间</td><td colspan="3">'+d.updateTime+'</td></tr>';
+  h+='</tbody></table>';
+  h+='<div class="section-title">📦 装入档案（'+(d.archives?d.archives.length:0)+'份）</div>';
+  if(d.archives&&d.archives.length){h+='<table><thead><tr><th>案卷号</th><th>案卷描述</th><th>案卷名称</th><th>保密等级</th></tr></thead><tbody>';d.archives.forEach(function(a){h+='<tr><td class="td-nw">'+a.caseNo+'</td><td>'+a.caseDesc+'</td><td>'+a.caseName+'</td><td>'+a.secLv+'</td></tr>';});h+='</tbody></table>';}else{h+='<div class="text-muted">暂无装入档案</div>';}
+  h+='</div></div>';return h;
+}
+
+
+function abOpenForm(idx){S.abEditItem=idx!=null?ARCHIVE_BOXES[idx]:null;S.abShowForm=true;render();}
+function abFormDrawer(){
+  var item=S.abEditItem||S.abDraftData,isEdit=!!item&&!S.abDraftData,today=new Date().toISOString().slice(0,10);
+  var selCount=S.abSelCases?S.abSelCases.length:0;
+  var h='<div class="overlay" onclick="if(event.target===this){S.abShowForm=false;S.abDraftData=null;render()}"><div class="drawer">';
+  h+='<div class="d-head"><h3>'+(isEdit?'编辑档案盒':'新建档案盒')+'</h3><button class="d-close" onclick="S.abShowForm=false;S.abDraftData=null;render()">✕</button></div>';
+  h+='<div class="fi-row"><div class="fg"><label class="fl">流水号</label><input class="fi" value="'+(isEdit?item.sn:'DH-2025-'+String(ARCHIVE_BOXES.length+1).padStart(3,'0'))+'" readonly></div>';
+  h+='<div class="fg"><label class="fl">盒号<span class="req">*</span></label><input class="fi" id="ab-code" value="'+(item?item.code:'')+'"></div></div>';
+  h+='<div class="fi-row3"><div class="fg"><label class="fl">条形码</label><input class="fi" id="ab-barcode" value="'+(item?item.barcode:'')+'"></div>';
+  h+='<div class="fg"><label class="fl">盒规格</label><input class="fi" id="ab-spec" value="'+(item?item.spec:'')+'"></div>';
+  h+='<div class="fg"><label class="fl">所属全宗</label><select class="fs" id="ab-fondsName" onchange="updateFondsNo(this.value,&quot;ab-fondsNo&quot;)">'+fondsNameOptions(item?item.fondsName:'')+'</select></div></div>';
+  h+='<div class="fi-row3"><div class="fg"><label class="fl">全宗号</label><input class="fi" id="ab-fondsNo" readonly style="background:#f5f5f5" value="'+(item?item.fondsNo:(FONDS_DATA[0]?FONDS_DATA[0].code:''))+'"></div>';
+  h+='<div class="fg"><label class="fl">所属公司</label><input class="fi" id="ab-company" value="'+(item?item.company:'')+'"></div>';
+  h+='<div class="fg"><label class="fl">所属部门</label><input class="fi" id="ab-dept" value="'+(item?item.dept:'')+'"></div></div>';
+  h+='<div class="fi-row3"><div class="fg"><label class="fl">开始案卷号</label><input class="fi" id="ab-startCase" value="'+(item?item.startCase:'')+'"></div>';
+  h+='<div class="fg"><label class="fl">结束案卷号</label><input class="fi" id="ab-endCase" value="'+(item?item.endCase:'')+'"></div>';
+  h+='<div class="fg"><label class="fl">所在柜</label><input class="fi" id="ab-cabinet" value="'+(item?item.cabinet:'')+'"></div></div>';
+  h+='<div class="fi-row3"><div class="fg"><label class="fl">装盒人</label><select class="fs" id="ab-packer">'+peopleOptions(item?item.packer:'')+'</select></div>';
+  h+='<div class="fg"><label class="fl">装盒日期</label><input class="fi" type="date" id="ab-packDate" value="'+(item?item.packDate:today)+'"></div>';
+  h+='<div class="fg"><label class="fl">检查人</label><select class="fs" id="ab-checker">'+peopleOptions(item?item.checker:'')+'</select></div></div>';
+  h+='<div class="fi-row"><div class="fg"><label class="fl">检查时间</label><input class="fi" type="date" id="ab-checkTime" value="'+(item?item.checkTime:'')+'"></div>';
+  h+='<div class="fg"><label class="fl">入库案库</label><input class="fi" id="ab-inWH" value="'+(item?item.inWH:'')+'"></div></div>';
+  // Case selection button
+  h+='<hr class="light"><div style="display:flex;align-items:center;justify-content:space-between"><span>'+(selCount?'📦 已选 <b>'+selCount+'</b> 个案卷':'暂未选择案卷')+'</span><button class="btn btn-p" onclick="abOpenCaseSelect()">📂 选择案卷</button></div>';
+  h+='<div class="d-foot"><button class="btn" onclick="S.abShowForm=false;S.abDraftData=null;render()">取消</button><button class="btn btn-p" onclick="abSave()">'+(isEdit?'保存修改':'确认创建')+'</button></div>';
+  h+='</div></div>';return h;
+}
+function abOpenCaseSelect(){
+  var draft={sn:(document.getElementById("ab-code")?S.abDraftData?S.abDraftData.sn:"DH-2025-"+String(ARCHIVE_BOXES.length+1).padStart(3,"0"):""),code:(document.getElementById("ab-code")||{}).value||"",barcode:(document.getElementById("ab-barcode")||{}).value||"",spec:(document.getElementById("ab-spec")||{}).value||"",fondsNo:(document.getElementById("ab-fondsNo")||{}).value||"",fondsName:(document.getElementById("ab-fondsName")||{}).value||"",company:(document.getElementById("ab-company")||{}).value||"",dept:(document.getElementById("ab-dept")||{}).value||"",startCase:(document.getElementById("ab-startCase")||{}).value||"",endCase:(document.getElementById("ab-endCase")||{}).value||"",packer:(document.getElementById("ab-packer")||{}).value||"",packDate:(document.getElementById("ab-packDate")||{}).value||"",checker:(document.getElementById("ab-checker")||{}).value||"",checkTime:(document.getElementById("ab-checkTime")||{}).value||"",inWH:(document.getElementById("ab-inWH")||{}).value||"",cabinet:(document.getElementById("ab-cabinet")||{}).value||""};
+  S.abDraftData=draft;S.abShowForm=false;S.abCaseSelectOpen=true;render();
+}
+function abCaseSelectDrawer(){
+  var isEdit=!!S.abEditItem,selCases=S.abSelCases||[];
+  var h='<div class="overlay" onclick="if(event.target===this){S.abCaseSelectOpen=false;render()}"><div class="drawer drawer-lg">';
+  h+='<div class="d-head"><h3>📂 选择案卷（装入档案盒）</h3><button class="d-close" onclick="S.abCaseSelectOpen=false;render()">✕</button></div>';
+  h+='<div style="max-height:360px;overflow-y:auto"><table><thead><tr><th style="width:30px">选择</th><th>案卷号</th><th>案卷名称</th><th>保密等级</th><th>案卷描述</th></tr></thead><tbody>';
+  CASE_FILES.forEach(function(c,i){
+    var checked=selCases.some(function(s){return s.caseNo===c.sn;});
+    h+='<tr><td><input type="checkbox" class="ab-case-check" value="'+c.sn+'" data-cno="'+c.sn+'" data-cname="'+c.name+'" data-cseclv="'+c.secLv+'" data-cdesc="'+c.desc+'" onchange="abUpdateSel()"'+(checked?' checked':'')+'></td><td class="td-nw">'+c.sn+'</td><td>'+c.name+'</td><td>'+c.secLv+'</td><td>'+c.desc+'</td></tr>';
+  });
+  h+='</tbody></table></div>';
+  h+='<div class="d-foot"><button class="btn" onclick="S.abCaseSelectOpen=false;S.abShowForm=true;render()">← 返回修改</button><button class="btn btn-p" onclick="abConfirmSel()">✅ 确认选择</button></div>';
+  h+='</div></div>';
+  return h;
+}
+function abUpdateSel(){
+  var tbody=document.getElementById("ab-sel-body");if(!tbody)return;
+  var rows="",cases=[];
+  document.querySelectorAll(".ab-case-check:checked").forEach(function(cb){
+    cases.push({caseNo:cb.getAttribute("data-cno"),caseDesc:cb.getAttribute("data-cdesc"),caseName:cb.getAttribute("data-cname"),secLv:cb.getAttribute("data-cseclv")});
+	    rows+='<tr><td class="td-nw">'+cb.getAttribute("data-cno")+'</td><td>'+cb.getAttribute("data-cname")+'</td><td>'+cb.getAttribute("data-cseclv")+'</td></tr>';
+	  });
+	  tbody.innerHTML=rows||'<tr><td colspan="3" class="text-muted">暂未选择案卷</td></tr>';
+  S.abSelCases=cases;
+}
+function abConfirmSel(){
+  var cases=[];
+  document.querySelectorAll(".ab-case-check:checked").forEach(function(cb){
+    cases.push({caseNo:cb.getAttribute("data-cno"),caseDesc:cb.getAttribute("data-cdesc"),caseName:cb.getAttribute("data-cname"),secLv:cb.getAttribute("data-cseclv")});
+  });
+  S.abSelCases=cases;S.abCaseSelectOpen=false;S.abShowForm=true;render();
+}
+
+function abSave(){
+  var isEdit=!!S.abEditItem,now=new Date().toISOString().slice(0,16).replace('T',' ');
+  var code=(document.getElementById('ab-code')||{}).value||'';
+  if(!code){toast('请输入盒号');return;}
+  var archives=[];
+  document.querySelectorAll('.ab-case-check:checked').forEach(function(cb){
+    archives.push({caseNo:cb.getAttribute('data-cno'),caseDesc:cb.getAttribute('data-cdesc'),caseName:cb.getAttribute('data-cname'),secLv:cb.getAttribute('data-cseclv')});
+  });
+  var data={sn:isEdit?S.abEditItem.sn:'DH-2025-'+String(ARCHIVE_BOXES.length+1).padStart(3,'0'),code:code,barcode:(document.getElementById('ab-barcode')||{}).value||'',spec:(document.getElementById('ab-spec')||{}).value||'',fondsNo:(document.getElementById('ab-fondsNo')||{}).value||'',fondsName:(document.getElementById('ab-fondsName')||{}).value||'',company:(document.getElementById('ab-company')||{}).value||'',dept:(document.getElementById('ab-dept')||{}).value||'',startCase:(document.getElementById('ab-startCase')||{}).value||'',endCase:(document.getElementById('ab-endCase')||{}).value||'',packer:(document.getElementById('ab-packer')||{}).value||'',packDate:(document.getElementById('ab-packDate')||{}).value||'',checker:(document.getElementById('ab-checker')||{}).value||'',checkTime:(document.getElementById('ab-checkTime')||{}).value||'',inWH:(document.getElementById('ab-inWH')||{}).value||'',cabinet:(document.getElementById('ab-cabinet')||{}).value||'',shelved:isEdit?S.abEditItem.shelved:false,submitter:'管理员',submitTime:isEdit?S.abEditItem.submitTime:now,updateTime:now,archives:archives};
+  if(isEdit){var idx=ARCHIVE_BOXES.indexOf(S.abEditItem);if(idx>=0){ARCHIVE_BOXES[idx]=data;toast('修改成功');}}else{ARCHIVE_BOXES.unshift(data);toast('创建成功');}
+  S.abShowForm=false;S.abEditItem=null;render();
+}
+
+// ===== Inbound Orders Page =====
+function inboundHTML(){
+  window._cfgData=INBOUND_ORDERS;window._cfgLabel='入库单';
+  var h='<div class="page-t">入库单</div>';
+  h+='<div class="card"><div class="toolbar"><div class="btns"><button class="btn btn-p" onclick="cfgOpenForm(null)">➕ 新建入库单</button></div></div>';
+  h+='<div class="table-wrap"><table><thead><tr><th>流水号</th><th>入库单号</th><th>盒号</th><th>条形码</th><th>全宗名称</th><th>开始案卷号</th><th>结束案卷号</th><th>装盒人</th><th>装盒日期</th><th>检查人</th><th>检查时间</th><th>操作人</th><th>入库时间</th><th>目标库房</th><th>存放位置</th><th>状态</th><th>操作</th></tr></thead><tbody>';
+  INBOUND_ORDERS.forEach(function(d,i){
+    h+='<tr><td class="td-nw">'+d.sn+'</td><td class="td-nw">'+d.code+'</td><td class="td-nw">'+d.boxCode+'</td><td class="td-nw">'+d.barcode+'</td><td>'+d.fondsName+'</td><td class="td-nw">'+d.startCase+'</td><td class="td-nw">'+d.endCase+'</td><td>'+d.packer+'</td><td class="td-nw">'+d.packDate+'</td><td>'+d.checker+'</td><td class="td-nw">'+d.checkTime+'</td><td>'+d.operator+'</td><td class="td-nw">'+d.inTime+'</td><td>'+d.wh+'</td><td>'+d.loc+'</td><td>'+(d.status==='已完成'?'<span class="tag tag-g">已完成</span>':'<span class="tag tag-o">处理中</span>')+'</td>';
+    h+='<td class="td-nw"><button class="btn-l" onclick="ibOpenDetail('+i+')">明细</button><button class="btn-l" onclick="cfgOpenForm('+i+')">编辑</button><button class="btn-l danger" onclick="cfgDelete('+i+')">删除</button></td></tr>';
+  });
+  h+='</tbody></table></div></div>';
+  if(S.ibShowDetail&&S.ibDetailItem)h+=ibDetailDrawer();
+  if(S.cfgShowForm)h+=cfgFormDrawer();
+  return h;
+}
+function ibOpenDetail(idx){S.ibDetailItem=INBOUND_ORDERS[idx];S.ibShowDetail=true;render();}
+function ibDetailDrawer(){var d=S.ibDetailItem;
+  var h='<div class="overlay" onclick="if(event.target===this){S.ibShowDetail=false;render()}"><div class="drawer">';
+  h+='<div class="d-head"><h3>入库明细 - '+d.sn+'</h3><button class="d-close" onclick="S.ibShowDetail=false;render()">✕</button></div>';
+  h+='<table class="desc-tbl"><tbody>';
+  h+='<tr><td class="dl">入库单号</td><td>'+d.code+'</td><td class="dl">状态</td><td>'+d.status+'</td></tr>';
+  h+='<tr><td class="dl">盒号</td><td>'+d.boxCode+'</td><td class="dl">条形码</td><td>'+d.barcode+'</td></tr>';
+  h+='<tr><td class="dl">全宗名称</td><td>'+d.fondsName+'</td><td class="dl">开始案卷号</td><td>'+d.startCase+'</td></tr>';
+  h+='<tr><td class="dl">结束案卷号</td><td>'+d.endCase+'</td><td class="dl">装盒人</td><td>'+d.packer+'</td></tr>';
+  h+='<tr><td class="dl">装盒日期</td><td>'+d.packDate+'</td><td class="dl">检查人</td><td>'+d.checker+'</td></tr>';
+  h+='<tr><td class="dl">检查时间</td><td>'+d.checkTime+'</td><td class="dl">操作人</td><td>'+d.operator+'</td></tr>';
+  h+='<tr><td class="dl">入库时间</td><td>'+d.inTime+'</td><td class="dl">目标库房</td><td>'+d.wh+'</td></tr>';
+  h+='<tr><td class="dl">存放位置</td><td colspan="3">'+d.loc+'</td></tr>';
+  h+='</tbody></table></div></div>';return h;
+}
+
+function whPageHTML(data,title,label,cols,cellFn,formFields){
+  // Save reference for CRUD operations
+  var dataKey = title.replace(/[^a-zA-Z]/g,'');
+  window['_whData_'+dataKey] = data;
+  window['_whFormFields_'+dataKey] = formFields;
+  window['_whLabel_'+dataKey] = label;
+  window['_whCols_'+dataKey] = cols;
+
+  var h='<div class="page-t">'+title+'</div>';
+  h+='<div class="card"><div class="toolbar"><div class="btns"><button class="btn btn-p" onclick="whOpenForm(\''+dataKey+'\',null)">➕ 新建'+label+'</button><button class="btn">📤 导出</button></div>';
+  h+='<div class="search-box"><input placeholder="搜索..."><button>🔍</button></div></div>';
+  h+='<div class="table-wrap"><table><thead><tr>';
+  cols.forEach(function(c){var parts=c.split(':');h+='<th>'+parts[1]+'</th>';});
+  h+='<th>操作</th></tr></thead><tbody>';
+  data.forEach(function(d,i){
+    h+='<tr>';
+    cols.forEach(function(c,j){
+      var key=c.split(':')[0],val=d[key];
+      if(cellFn){var custom=cellFn(d);if(custom[j]!=null)val=custom[j];}
+      h+='<td class="td-nw">'+(val!=null?val:'-')+'</td>';
+    });
+    h+='<td class="td-nw"><button class="btn-l" onclick="whOpenDetail(\''+dataKey+'\','+i+')">明细</button><button class="btn-l" onclick="whOpenForm(\''+dataKey+'\','+i+')">编辑</button><button class="btn-l danger" onclick="whDelete(\''+dataKey+'\','+i+')">删除</button></td></tr>';
+  });
+  h+='</tbody></table></div><div class="pagination"><span class="pg-info">共 '+data.length+' 条</span></div></div>';
+
+  if(S.whShowDetail && S.whDetailItem) h+=whDetailDrawer();
+  if(S.whShowForm) h+=whFormDrawer();
+  return h;
+}
+
+function whOpenDetail(dataKey,idx){
+  var data=window['_whData_'+dataKey];if(!data)return;
+  S.whDetailItem=data[idx];S.whDetailCols=window['_whCols_'+dataKey];S.whShowDetail=true;render();
+}
+function whOpenForm(dataKey,idx){
+  var data=window['_whData_'+dataKey];if(!data)return;
+  S.whEditItem=idx>=0?data[idx]:null;S.whFormFields=window['_whFormFields_'+dataKey];
+  S.whDataRef=dataKey;S.whLabel=window['_whLabel_'+dataKey];S.whShowForm=true;render();
+}
+function whDelete(dataKey,idx){
+  var data=window['_whData_'+dataKey];if(!data)return;
+  var label=window['_whLabel_'+dataKey]||'记录';
+  if(confirm('确认删除该'+label+'吗？')){data.splice(idx,1);toast('删除成功');render();}
+}
+function whDetailDrawer(){
+  var d=S.whDetailItem,cols=S.whDetailCols||[];
+  var h='<div class="overlay" onclick="if(event.target===this){S.whShowDetail=false;render()}"><div class="drawer">';
+  h+='<div class="d-head"><h3>明细</h3><button class="d-close" onclick="S.whShowDetail=false;render()">✕</button></div>';
+  h+='<table class="desc-tbl"><tbody>';
+  cols.forEach(function(c){var parts=c.split(':');h+='<tr><td class="dl">'+parts[1]+'</td><td>'+(d[parts[0]]||'-')+'</td></tr>';});
+  h+='</tbody></table></div></div>';return h;
+}
+function whFormDrawer(){
+  var item=S.whEditItem,fields=S.whFormFields||[],isEdit=!!item;
+  var h='<div class="overlay" onclick="if(event.target===this){S.whShowForm=false;render()}"><div class="drawer">';
+  h+='<div class="d-head"><h3>'+(isEdit?'编辑'+S.whLabel:'新建'+S.whLabel)+'</h3><button class="d-close" onclick="S.whShowForm=false;render()">✕</button></div>';
+  fields.forEach(function(f){
+    var parts=f.split(':'),key=parts[0],label=parts[1],type=parts[2]||'text';
+    h+='<div class="fg"><label class="fl">'+label+'</label>';
+    if(type.startsWith('select:')){
+      var opts=type.split(':')[1].split(',');
+      h+='<select class="fs" id="whf-'+key+'">';
+      opts.forEach(function(o){h+='<option value="'+o+'"'+(isEdit&&item[key]===o?' selected':'')+'>'+o+'</option>';});
+      h+='</select>';
+    }else{
+      h+='<input class="fi" id="whf-'+key+'" value="'+(isEdit?item[key]||'':'')+'"'+(type==='date'?' type="date"':'')+(type==='number'?' type="number"':'')+'>';
+    }
+    h+='</div>';
+  });
+  h+='<div class="d-foot"><button class="btn" onclick="S.whShowForm=false;render()">取消</button><button class="btn btn-p" onclick="whSave()">'+(isEdit?'保存修改':'确认创建')+'</button></div>';
+  h+='</div></div>';return h;
+}
+function whSave(){
+  var data=window['_whData_'+S.whDataRef],fields=S.whFormFields||[],isEdit=!!S.whEditItem;
+  if(!data)return;
+  var obj={};
+  fields.forEach(function(f){
+    var key=f.split(':')[0],el=document.getElementById('whf-'+key);
+    obj[key]=el?el.value:'';
+  });
+  if(isEdit){var idx=data.indexOf(S.whEditItem);if(idx>=0){for(var k in obj)data[idx][k]=obj[k];toast('修改成功');}}
+  else{data.unshift(obj);toast('创建成功');}
+  S.whShowForm=false;S.whEditItem=null;render();
+}
+
+// ===== Archive Grouping Page =====
+function paAddFile(){
+  var fl = document.getElementById('paf-file-list');
+  if(!fl) return;
+  var idx = fl.querySelectorAll('.file-item').length;
+  var div = document.createElement('div');
+  div.innerHTML = paFileItemHTML(idx,null);
+  fl.appendChild(div.firstElementChild);
+}
+function paRemoveFile(el){var fi=el.closest('.file-item');if(fi)fi.remove();}
+function paSave(){
+  var isEdit=!!S.paEditItem,title=(document.getElementById('paf-title')||{}).value||'';
+  if(!title.trim()){toast('请输入文件标题');return;}
+  var files=[],fl=document.getElementById('paf-file-list');
+  if(fl)fl.querySelectorAll('.file-item').forEach(function(fi){files.push({name:(fi.querySelector('[data-field=name]')||{}).value||'',summary:(fi.querySelector('[data-field=summary]')||{}).value||'',type:(fi.querySelector('[data-field=type]')||{}).value||'PDF'});});
+  var data={sn:isEdit?S.paEditItem.sn:'PA-2025-'+String(PRE_ARCHIVE.length+1).padStart(3,'0'),source:(document.getElementById('paf-source')||{}).value||'',title:title.trim(),year:(document.getElementById('paf-year')||{}).value||'',fileDate:(document.getElementById('paf-fileDate')||{}).value||'',cat1:(document.getElementById('paf-cat1')||{}).value||'',cat2:(document.getElementById('paf-cat2')||{}).value||'',copies:parseInt((document.getElementById('paf-copies')||{}).value)||1,submitter:'管理员',submitDept:(document.getElementById('paf-submitDept')||{}).value||'',receiveDate:(document.getElementById('paf-receiveDate')||{}).value||'',status:isEdit?((document.getElementById('paf-status')||{}).value||S.paEditItem.status):'pending',submitTime:isEdit?S.paEditItem.submitTime:new Date().toISOString().slice(0,16).replace('T',' '),updateTime:new Date().toISOString().slice(0,16).replace('T',' '),files:files};
+  if(isEdit){var idx=PRE_ARCHIVE.indexOf(S.paEditItem);if(idx>=0){PRE_ARCHIVE[idx]=data;toast('修改成功');}}else{PRE_ARCHIVE.unshift(data);toast('创建成功');}
+  S.showPAForm=false;S.paEditItem=null;render();
+}
+function ledgerAddFile(){var fl=document.getElementById('file-list');if(!fl)return;var idx=fl.querySelectorAll('.file-item').length;var div=document.createElement('div');div.innerHTML=fileItemHTML(idx,null);fl.appendChild(div.firstElementChild);}
+function ledgerRemoveFile(el){var fi=el.closest('.file-item');if(fi)fi.remove();}
+
+function importSetMode(mode){S.importConfig.mode=mode;render();}
+function importFilePicked(input){var f=input.files[0];if(f){S.importConfig.file={name:f.name,size:(f.size/1024).toFixed(1)+' KB'};render();}}
+function importExec(){
+  if(S.importConfig.mode==='add'){for(var i=0;i<5;i++){var sn='LS-2025-'+String(NEXT_SN).padStart(4,'0'),cd='DA-2025-'+String(NEXT_SN).padStart(3,'0');LEDGER.unshift({sn:sn,code:cd,year:'2025',title:'导入-新记录'+(i+1),secLv:'内部',copies:1,cat1:'文书档案',cat2:'行政管理类',respPerson:'系统导入',respDept:'-',transferPerson:'-',transferDept:'-',fileDate:'2025-07-01',receiveDate:new Date().toISOString().slice(0,10),pages:10,summary:'通过Excel批量导入',fondsNo:'Z001',fondsName:'XX集团全宗',whName:'主档案库房',whNo:'KF-001',caseNo:'-',caseName:'-',seqNo:'001',borrowStatus:'在库',borrower:'-',preserveStatus:'正常',destroyTime:'-',checkResult:'合格',checkTime:'-',submitter:'系统导入',submitTime:new Date().toISOString().slice(0,16).replace('T',' '),updateTime:new Date().toISOString().slice(0,16).replace('T',' '),files:[]});NEXT_SN++;}}
+  else{for(var j=0;j<Math.min(5,LEDGER.length);j++){LEDGER[j].updateTime=new Date().toISOString().slice(0,16).replace('T',' ');LEDGER[j].summary='已通过Excel更新';}}
+  S.importConfig.importDone=true;render();
+}
+
+function paCreateLedger(idx){
+  var d=PRE_ARCHIVE[idx];
+  S.editItem={sn:'LS-2025-'+String(NEXT_SN).padStart(4,'0'),code:'DA-2025-'+String(NEXT_SN).padStart(3,'0'),year:d.year,title:d.title,secLv:'内部',copies:d.copies,cat1:d.cat1,cat2:d.cat2,respPerson:d.submitter,respDept:d.submitDept,transferPerson:d.submitter,transferDept:d.submitDept,fileDate:d.fileDate,receiveDate:new Date().toISOString().slice(0,10),pages:0,summary:d.summary||'',fondsNo:'Z001',fondsName:'XX集团全宗',whName:'',whNo:'',caseNo:'',caseName:'',seqNo:'001',borrowStatus:'在库',borrower:'-',preserveStatus:'正常',destroyTime:'',checkResult:'',checkTime:'',submitter:'管理员',submitTime:'',updateTime:'',files:(d.files||[]).map(function(f){return{name:f.name,summary:f.summary,type:f.type};}),_paIdx:idx};
+  S.showNewDrawer=true;S.paCreatingLedger=true;render();
+}
+
+function ledgerSave(){
+  var isEdit = !!S.editItem && !S.paCreatingLedger;
+  var files = [];
+  var fileList = document.querySelectorAll('#file-list .file-item');
+  fileList.forEach(function(fi){
+    var nameEl = fi.querySelector('[data-field=name]');
+    var summaryEl = fi.querySelector('[data-field=summary]');
+    var typeEl = fi.querySelector('[data-field=type]');
+    files.push({name:nameEl?nameEl.value:'',summary:summaryEl?summaryEl.value:'',type:typeEl?typeEl.value:'PDF'});
+  });
+  var data = {
+    sn: (document.getElementById('f-sn')||{}).value||'',
+    code: (document.getElementById('f-code')||{}).value||'',
+    year: (document.getElementById('f-year')||{}).value||'',
+    title: (document.getElementById('f-title')||{}).value||'',
+    secLv: (document.getElementById('f-secLv')||{}).value||'',
+    copies: parseInt((document.getElementById('f-copies')||{}).value)||1,
+    cat1: (document.getElementById('f-cat1')||{}).value||'',
+    cat2: (document.getElementById('f-cat2')||{}).value||'',
+    respPerson: (document.getElementById('f-respPerson')||{}).value||'',
+    respDept: (document.getElementById('f-respDept')||{}).value||'',
+    transferPerson: (document.getElementById('f-transferPerson')||{}).value||'',
+    transferDept: (document.getElementById('f-transferDept')||{}).value||'',
+    fileDate: (document.getElementById('f-fileDate')||{}).value||'',
+    receiveDate: (document.getElementById('f-receiveDate')||{}).value||'',
+    pages: parseInt((document.getElementById('f-pages')||{}).value)||0,
+    summary: (document.getElementById('f-summary')||{}).value||'',
+    fondsNo: (document.getElementById('f-fondsNo')||{}).value||'',
+    fondsName: (document.getElementById('f-fondsName')||{}).value||'',
+    whName: (document.getElementById('f-whName')||{}).value||'',
+    whNo: (document.getElementById('f-whNo')||{}).value||'',
+    caseNo: (document.getElementById('f-caseNo')||{}).value||'',
+    caseName: (document.getElementById('f-caseName')||{}).value||'',
+    seqNo: (document.getElementById('f-seqNo')||{}).value||'',
+    borrowStatus: (document.getElementById('f-borrowStatus')||{}).value||'',
+    borrower: (document.getElementById('f-borrower')||{}).value||'',
+    preserveStatus: (document.getElementById('f-preserveStatus')||{}).value||'',
+    destroyTime: (document.getElementById('f-destroyTime')||{}).value||'',
+    checkResult: (document.getElementById('f-checkResult')||{}).value||'',
+    checkTime: (document.getElementById('f-checkTime')||{}).value||'',
+    submitter: '管理员',
+    submitTime: isEdit?S.editItem.submitTime:new Date().toISOString().slice(0,16).replace('T',' '),
+    updateTime: new Date().toISOString().slice(0,16).replace('T',' '),
+    files: files
+  };
+  if(S.paCreatingLedger){
+    LEDGER.unshift(data); NEXT_SN++;
+    var paIdx = S.editItem._paIdx;
+    if(paIdx>=0) PRE_ARCHIVE.splice(paIdx,1);
+    S.paCreatingLedger = false;
+    toast('建档成功！已加入档案台账');
+  } else if(isEdit){
+    var idx = LEDGER.indexOf(S.editItem);
+    if(idx>=0){ LEDGER[idx] = data; toast('修改成功'); }
+  } else {
+    LEDGER.unshift(data); NEXT_SN++; toast('新建成功');
+  }
+  S.showNewDrawer=false; S.editItem=null; render();
+}
+
+function groupingHTML(){
+  var totalArchives = CASE_FILES.reduce(function(s,d){return s+(d.archives?d.archives.length:0);},0);
+  var h = '<div class="page-t">档案组卷</div>';
+  h += '<div class="stat-row">';
+  h += scCard('#e6f4ff','#1677ff','📁',CASE_FILES.length,'案卷总数');
+  h += scCard('#f6ffed','#52c41a','✅',totalArchives,'卷内档案');
+  h += '</div>';
+  h += '<div class="card"><div class="toolbar"><div class="btns"><button class="btn btn-p" onclick="S.showGroupForm=true;S.groupEditItem=null;render()">➕ 新建案卷</button><button class="btn">📤 导出</button></div>';
+  h += '<div class="search-box"><input placeholder="搜索案卷..."><button>🔍</button></div></div>';
+  h += '<div class="table-wrap"><table><thead><tr>';
+  h += '<th>流水号</th><th>归属全宗</th><th>全宗号</th><th>卷库名称</th><th>卷库号</th><th>案卷号</th><th>案卷名称</th><th>保密等级</th><th>案卷描述</th><th>所在档案盒</th><th>提交人</th><th class="td-nw">提交时间</th><th class="td-nw">更新时间</th><th>操作</th>';
+  h += '</tr></thead><tbody>';
+  CASE_FILES.forEach(function(d,i){
+    h += '<tr><td class="td-nw">'+d.sn+'</td><td>'+d.fonds+'</td><td class="td-nw">'+d.fondsNo+'</td><td>'+d.whName+'</td><td class="td-nw">'+d.whNo+'</td><td class="td-nw">'+d.code+'</td><td style="max-width:160px;overflow:hidden;text-overflow:ellipsis">'+d.name+'</td><td class="td-nw">'+(d.secLv==='机密'?'<span class="tag tag-r">机密</span>':d.secLv==='内部'?'<span class="tag tag-o">内部</span>':'<span class="tag tag-g">公开</span>')+'</td><td style="max-width:120px;overflow:hidden;text-overflow:ellipsis">'+d.desc+'</td><td class="td-nw">'+d.box+'</td><td>'+d.submitter+'</td><td class="td-nw">'+d.submitTime+'</td><td class="td-nw">'+d.updateTime+'</td>';
+    h += '<td class="td-nw"><button class="btn-l" onclick="S.groupDetailItem=CASE_FILES['+i+'];S.showGroupDetail=true;render()">明细</button><button class="btn-l" onclick="S.groupEditItem=CASE_FILES['+i+'];S.showGroupForm=true;render()">编辑</button><button class="btn-l danger">删除</button></td></tr>';
+  });
+  h += '</tbody></table></div></div>';
+  if(S.showGroupDetail && S.groupDetailItem) h += groupDetailDrawerHTML();
+  if(S.showGroupForm) h += groupFormDrawerHTML();
+  return h;
+}
+
+function groupDetailDrawerHTML(){
+  var d=S.groupDetailItem;
+  var h='<div class="overlay" onclick="if(event.target===this){S.showGroupDetail=false;render()}"><div class="drawer drawer-lg">';
+  h+='<div class="d-head"><h3>案卷明细 - '+d.sn+'</h3><button class="d-close" onclick="S.showGroupDetail=false;render()">✕</button></div>';
+  h+='<table class="desc-tbl"><tbody>';
+  h+='<tr><td class="dl">案卷号</td><td>'+d.code+'</td><td class="dl">案卷名称</td><td>'+d.name+'</td></tr>';
+  h+='<tr><td class="dl">归属全宗</td><td>'+d.fonds+'</td><td class="dl">全宗号</td><td>'+d.fondsNo+'</td></tr>';
+  h+='<tr><td class="dl">卷库名称</td><td>'+d.whName+'</td><td class="dl">卷库号</td><td>'+d.whNo+'</td></tr>';
+  h+='<tr><td class="dl">保密等级</td><td>'+d.secLv+'</td><td class="dl">档案盒</td><td>'+d.box+'</td></tr>';
+  h+='<tr><td class="dl">案卷描述</td><td colspan="3">'+d.desc+'</td></tr>';
+  h+='</tbody></table>';
+  h+='<div class="section-title">📋 卷内档案（'+(d.archives?d.archives.length:0)+'份）</div>';
+  if(d.archives&&d.archives.length){
+    h+='<table><thead><tr><th>顺序号</th><th>档案号</th><th>文件标题</th><th class="td-nw">一级类目</th><th class="td-nw">二级类目</th><th>年度</th><th>责任人</th><th>责任部门</th><th class="td-r">页数</th><th>档案摘要</th><th>UUID</th></tr></thead><tbody>';
+    d.archives.forEach(function(a){h+='<tr><td class="td-c">'+a.seq+'</td><td class="td-nw">'+a.code+'</td><td>'+a.title+'</td><td class="td-nw">'+a.cat1+'</td><td class="td-nw">'+a.cat2+'</td><td class="td-nw">'+a.year+'</td><td>'+a.respPerson+'</td><td>'+a.respDept+'</td><td class="td-r">'+a.pages+'</td><td style="max-width:100px;overflow:hidden;text-overflow:ellipsis">'+a.summary+'</td><td class="td-nw" style="font-size:11px">'+a.uuid+'</td></tr>';});
+    h+='</tbody></table>';
+  }else{h+='<div class="text-muted">暂无卷内档案</div>';}
+  h+='</div></div>';return h;
+}
+
+function groupFormDrawerHTML(){
+  var item=S.groupEditItem,isEdit=!!item;
+  var h='<div class="overlay" onclick="if(event.target===this){S.showGroupForm=false;render()}"><div class="drawer drawer-lg">';
+  h+='<div class="d-head"><h3>'+(isEdit?'编辑案卷':'新建案卷')+'</h3><button class="d-close" onclick="S.showGroupForm=false;render()">✕</button></div>';
+  h+='<div class="fi-row"><div class="fg"><label class="fl">流水号</label><input class="fi" value="'+(isEdit?item.sn:'AJ-2025-'+String(NEXT_AJ).padStart(3,'0'))+'" readonly></div>';
+  h+='<div class="fg"><label class="fl">案卷号<span class="req">*</span></label><input class="fi" id="gp-code" value="'+(isEdit?item.code:'AJ-2025-'+String(NEXT_AJ).padStart(3,'0'))+'" readonly></div></div>';
+  h+='<div class="fi-row"><div class="fg"><label class="fl">归属全宗<span class="req">*</span></label><select class="fs" id="gp-fonds" onchange="updateFondsNo(this.value,&quot;gp-fondsNo&quot;)">'+fondsNameOptions(isEdit?item.fonds:'XX集团')+'</select></div>';
+  h+='<div class="fg"><label class="fl">全宗号<span class="req">*</span></label><input class="fi" id="gp-fondsNo" readonly style="background:#f5f5f5" value="'+(isEdit?item.fondsNo:(FONDS_DATA[0]?FONDS_DATA[0].code:''))+'"/></div></div>';
+  h+='<div class="fi-row"><div class="fg"><label class="fl">卷库名称</label><input class="fi" id="gp-whName" value="'+(isEdit?item.whName:'主档案库房')+'"></div>';
+  h+='<div class="fg"><label class="fl">卷库号</label><input class="fi" id="gp-whNo" value="'+(isEdit?item.whNo:'KF-001')+'"></div></div>';
+  h+='<div class="fi-row"><div class="fg"><label class="fl">案卷名称<span class="req">*</span></label><input class="fi" id="gp-name" value="'+(isEdit?item.name:'')+'"></div>';
+  h+='<div class="fg"><label class="fl">保密等级</label><select class="fs" id="gp-secLv">'+secLvOptions(isEdit?item.secLv:'内部')+'</select></div></div>';
+  h+='<div class="fi-row"><div class="fg"><label class="fl">所在档案盒</label><input class="fi" id="gp-box" value="'+(isEdit?item.box:'')+'"></div>';
+  h+='</div>';
+  h+='<div class="fg"><label class="fl">案卷描述</label><textarea class="ft" id="gp-desc">'+(isEdit?item.desc:'')+'</textarea></div>';
+  h+='<div class="section-title">📂 选择未组卷档案</div>';
+  var ungrouped=LEDGER.filter(function(d){return !d._groupId;});
+  if(ungrouped.length){
+    h+='<table><thead><tr><th style="width:30px">选择</th><th>档案号</th><th>文件标题</th><th class="td-nw">一级类目</th><th class="td-nw">二级类目</th><th>年度</th><th>责任人</th><th>责任部门</th><th class="td-r">页数</th><th>档案摘要</th></tr></thead><tbody>';
+    ungrouped.forEach(function(d,i){
+      var alreadyIn=isEdit&&item.archives&&item.archives.some(function(a){return a.code===d.code;});
+      h+='<tr><td><input type="checkbox" class="gp-arch-check" data-idx="'+i+'" value="'+d.code+'"'+(alreadyIn?' checked':'')+'></td><td class="td-nw">'+d.code+'</td><td>'+d.title+'</td><td class="td-nw">'+d.cat1+'</td><td class="td-nw">'+d.cat2+'</td><td class="td-nw">'+d.year+'</td><td>'+d.respPerson+'</td><td>'+d.respDept+'</td><td class="td-r">'+d.pages+'</td><td style="max-width:100px;overflow:hidden;text-overflow:ellipsis">'+d.summary+'</td></tr>';
+    });
+    h+='</tbody></table>';
+  }else{h+='<div class="text-muted">暂无可组卷的档案</div>';}
+  h+='<div class="d-foot"><button class="btn" onclick="S.showGroupForm=false;render()">取消</button><button class="btn btn-p" onclick="groupSave()">'+(isEdit?'保存修改':'确认创建')+'</button></div>';
+  h+='</div></div>';return h;
+}
+
+function groupSave(){
+  var isEdit=!!S.groupEditItem,now=new Date().toISOString().slice(0,16).replace('T',' ');
+  var name=(document.getElementById('gp-name')||{}).value||'';
+  if(!name.trim()){toast('请输入案卷名称');return;}
+  var archives=[],seq=1;
+  var ungrouped=LEDGER.filter(function(d){return !d._groupId;});
+  document.querySelectorAll('.gp-arch-check:checked').forEach(function(cb){
+    var idx=parseInt(cb.getAttribute('data-idx'));
+    var d=ungrouped[idx];if(!d)return;
+    archives.push({seq:seq++,code:d.code,title:d.title,cat1:d.cat1,cat2:d.cat2,year:d.year,respPerson:d.respPerson,respDept:d.respDept,pages:d.pages,summary:d.summary||'',uuid:'u'+Math.random().toString(36).substr(2,6)});
+    d._groupId=isEdit?S.groupEditItem.sn:'AJ-2025-'+String(NEXT_AJ).padStart(3,'0');
+  });
+  var data={sn:isEdit?S.groupEditItem.sn:'AJ-2025-'+String(NEXT_AJ).padStart(3,'0'),fonds:(document.getElementById('gp-fonds')||{}).value||'',fondsNo:(document.getElementById('gp-fondsNo')||{}).value||'',whName:(document.getElementById('gp-whName')||{}).value||'',whNo:(document.getElementById('gp-whNo')||{}).value||'',code:(document.getElementById('gp-code')||{}).value||'',name:name.trim(),secLv:(document.getElementById('gp-secLv')||{}).value||'内部',desc:(document.getElementById('gp-desc')||{}).value||'',box:(document.getElementById('gp-box')||{}).value||'-',submitter:'管理员',submitTime:isEdit?S.groupEditItem.submitTime:now,updateTime:now,archives:archives};
+  if(isEdit){var idx=CASE_FILES.indexOf(S.groupEditItem);if(idx>=0){CASE_FILES[idx]=data;toast('修改成功');}}else{CASE_FILES.unshift(data);NEXT_AJ++;toast('创建成功');}
+  S.showGroupForm=false;S.groupEditItem=null;render();
+}
+
+// ===== Import Drawer =====
+function importDrawerHTML(){
+  var step = S.importStep;
+  var cfg = S.importConfig;
+  var h = '<div class="overlay" id="import-overlay" onclick="if(event.target===this){S.showImportDrawer=false;S.importStep=1;render()}"><div class="drawer drawer-lg">';
+  h += '<div class="d-head"><h3>📥 导入档案数据</h3><button class="d-close" onclick="S.showImportDrawer=false;S.importStep=1;render()">✕</button></div>';
+
+  // Step indicator
+  var steps = ['选择方式与文件','预览数据','执行导入'];
+  h += '<div class="import-steps">';
+  steps.forEach(function(s,i){
+    var cls = (i+1<step)?'done':(i+1===step)?'active':'';
+    h += '<div class="is-step '+cls+'"><div class="is-num">'+(i+1<step?'✓':i+1)+'</div><span class="is-txt">'+s+'</span></div>';
+    if(i<2) h += '<div class="is-line'+(i+1<step?' done':'')+'"></div>';
+  });
+  h += '</div>';
+
+  if(step===1) h += importStep1HTML(cfg);
+  else if(step===2) h += importStep2HTML(cfg);
+  else if(step===3) h += importStep3HTML(cfg);
+
+  h += '</div></div>';
+  return h;
+}
+
+function importStep1HTML(cfg){
+  var h = '';
+  // Mode selection
+  h += '<div class="section-title">📌 选择导入方式</div>';
+  h += '<div class="mode-cards">';
+  h += '<div class="mode-card'+(cfg.mode==='add'?' selected':'')+'" onclick="importSetMode(\'add\')"><div class="mc-icon">🆕</div><div class="mc-title">新增数据</div><div class="mc-desc">所有数据作为新记录批量添加</div></div>';
+  h += '<div class="mode-card'+(cfg.mode==='update'?' selected':'')+'" onclick="importSetMode(\'update\')"><div class="mc-icon">🔄</div><div class="mc-title">更新数据</div><div class="mc-desc">根据档案号匹配已有记录，覆盖更新</div></div>';
+  h += '</div>';
+
+  // File upload
+  h += '<div class="section-title">📂 选择 Excel 文件</div>';
+  h += '<div style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><button class="btn" onclick="toast(\'模板下载中：档案导入模板.xlsx\')">📥 下载模板</button><span class="text-muted">请先下载模板，按格式填写后上传</span></div>';
+  h += '<div class="upload-zone" id="import-upload-zone" style="padding:40px" onclick="document.getElementById(\'import-file-input\').click()"><div class="up-icon">📁</div><div class="up-text">点击或拖拽 Excel 文件到此区域</div><div class="up-hint" style="font-size:12px;color:var(--text-secondary);margin-top:4px">支持 .xlsx / .xls 格式</div></div>';
+  h += '<input type="file" id="import-file-input" accept=".xlsx,.xls" style="display:none" onchange="importFilePicked(this)">';
+  if(cfg.file){
+    h += '<div class="file-upload-row" style="margin-top:12px"><div class="fu-icon" style="background:#e6f4ff;color:#1677ff">📊</div><div class="fu-info"><div class="fu-name">'+cfg.file.name+'</div><div class="fu-size">'+cfg.file.size+'</div></div><button class="btn-l danger" onclick="S.importConfig.file=null;render()">🗑</button></div>';
+  }
+
+  h += '<div class="d-foot"><button class="btn" onclick="S.showImportDrawer=false;S.importStep=1;render()">取消</button><button class="btn btn-p" id="import-next1" '+(cfg.file?'':'disabled')+' onclick="if(S.importConfig.file){S.importStep=2;render()}">下一步 →</button></div>';
+  return h;
+}
+
+function importStep2HTML(cfg){
+  var mockCols = ['档案编号','文件标题','年度','保密等级','责任部门','责任人','文件日期','页数','档案摘要','全宗号','案卷号'];
+  var mockRows = [
+    ['DA-2025-101','2025年下半年采购合同','2025','内部','采购部','周明','2025-07-01','120','下半年采购合同汇总','Z001','AJ-2025-0101'],
+    ['DA-2025-102','2025年Q3财务凭证','2025','机密','财务部','李芳','2025-07-15','280','Q3财务凭证汇总','Z001','AJ-2025-0102'],
+    ['DA-2025-103','2025年设备维修记录','2025','内部','设备管理部','王强','2025-08-01','65','设备维修档案','Z001','AJ-2025-0103'],
+    ['DA-2025-104','2025年新员工培训材料','2025','公开','人力资源部','孙丽','2025-08-10','42','新员工入职培训','Z001','AJ-2025-0104'],
+    ['DA-2025-105','2025年安全生产检查报告','2025','内部','安全管理部','赵刚','2025-09-01','78','安全生产检查','Z001','AJ-2025-0105']
+  ];
+
+  var h = '<div class="section-title">📋 数据预览（前5行）</div>';
+  h += '<div style="margin-bottom:8px;font-size:13px;color:var(--text-secondary)">📊 文件：<b>'+cfg.file.name+'</b> ｜ 共解析 <b>'+mockRows.length+'</b> 行数据</div>';
+  h += '<div class="table-wrap"><table><thead><tr>';
+  mockCols.forEach(function(c){h += '<th>'+c+'</th>';});
+  h += '</tr></thead><tbody>';
+  mockRows.forEach(function(r){
+    h += '<tr>';
+    r.forEach(function(v){h += '<td class="td-nw">'+v+'</td>';});
+    h += '</tr>';
+  });
+  h += '</tbody></table></div>';
+
+  h += '<div class="d-foot"><button class="btn" onclick="S.importStep=1;render()">← 上一步</button><button class="btn btn-p" onclick="S.importStep=3;render()">下一步 →</button></div>';
+  return h;
+}
+
+function importStep3HTML(cfg){
+  // This is the execute step (was step 4, now step 3 - mapping removed)
+  var mockCols = ['档案编号','文件标题','年度','保密等级','责任部门','责任人','文件日期','页数','档案摘要','全宗号','案卷号'];
+  var h = '<div class="section-title">✅ 导入确认</div>';
+  h += '<div class="import-summary"><div class="ims-row"><span class="ims-label">导入方式</span><b>'+(cfg.mode==='add'?'🆕 新增数据':'🔄 更新数据')+'</b></div>';
+  h += '<div class="ims-row"><span class="ims-label">文件</span>'+cfg.file.name+'</div>';
+  h += '<div class="ims-row"><span class="ims-label">数据行数</span><b>5 行</b></div>';
+  h += '<div class="ims-row"><span class="ims-label">映射字段</span>'+mockCols.length+' 个字段</div>';
+  if(cfg.mode==='update') h += '<div class="ims-row"><span class="ims-label">匹配字段</span>档案号</div>';
+  h += '</div>';
+
+  // Result area (shown after import)
+  if(cfg.importDone){
+    h += '<div class="import-result"><div class="ir-icon">✅</div><div class="ir-num">5</div><div class="ir-label">条记录导入成功</div>';
+    if(cfg.importSkip) h += '<div style="color:#faad14;margin-top:4px">0 条跳过</div>';
+    h += '</div>';
+  }
+
+  h += '<div class="d-foot"><button class="btn" onclick="S.importStep=2;render()">← 上一步</button>';
+  if(!cfg.importDone) h += '<button class="btn btn-p" onclick="importExec()">🚀 执行导入</button>';
+  else h += '<button class="btn btn-p" onclick="S.showImportDrawer=false;S.importStep=1;render()">完成</button>';
+  h += '</div>';
+  return h;
+}
+
+function autoMapField(excelName){
+  var map = {档案编号:'code',文件标题:'title',年度:'year',保密等级:'secLv',责任部门:'respDept',责任人:'respPerson',文件日期:'fileDate',页数:'pages',档案摘要:'summary',全宗号:'fondsNo',案卷号:'caseNo',案卷名称:'caseName',移交人:'transferPerson',移交部门:'transferDept',保存状态:'preserveStatus',借阅状态:'borrowStatus'};
+  return map[excelName]||'';
+}
+
+// ===== Events =====
+function bindEvents(){
+  // Toggle sidebar
+  let tb = document.getElementById('toggle-btn');
+  if(tb) tb.onclick = function(){S.collapsed=!S.collapsed;render();};
+
+  // First-level menu items
+  document.querySelectorAll('.m-item').forEach(function(el){
+    el.onclick = function(){
+      let k = this.getAttribute('data-m');
+      let menu = MENUS.find(function(m){return m.k===k;});
+      let hasSub = menu && menu.s && menu.s.length > 0;
+
+      if(hasSub){
+        // Toggle open/close
+        let idx = S.openKeys.indexOf(k);
+        if(idx >= 0) S.openKeys.splice(idx,1); else S.openKeys.push(k);
+        // If opening, also select this as main (without sub)
+        if(idx < 0){ S.main = k; S.sub = ''; }
+      } else {
+        // No sub-menus: directly navigate
+        S.main = k; S.sub = '';
+      }
+      render();
+    };
+  });
+
+  // Sub-menu items
+  document.querySelectorAll('.s-item').forEach(function(el){
+    el.onclick = function(e){
+      e.stopPropagation();
+      let mk = this.getAttribute('data-ms');
+      let sk = this.getAttribute('data-s');
+      S.main = mk;
+      S.sub = sk;
+      // Ensure parent is open
+      if(S.openKeys.indexOf(mk) < 0) S.openKeys.push(mk);
+      render();
+    };
+  });
+
+  // ===== Ledger Events =====
+  if(S.sub==='archives-ledger'){
+    // Search panel toggle
+    var bst = document.getElementById('btn-search-toggle');
+    if(bst) bst.onclick = function(){S.showSearchPanel=!S.showSearchPanel;render();};
+
+    // Search execute
+    var bse = document.getElementById('btn-search-exec');
+    if(bse) bse.onclick = function(){
+      S.ledgerFilters = {
+        sn: (document.getElementById('fs-sn')||{}).value||'',
+        code: (document.getElementById('fs-code')||{}).value||'',
+        title: (document.getElementById('fs-title')||{}).value||'',
+        year: (document.getElementById('fs-year')||{}).value||'',
+        secLv: (document.getElementById('fs-secLv')||{}).value||'',
+        cat1: (document.getElementById('fs-cat1')||{}).value||'',
+        respPerson: (document.getElementById('fs-respPerson')||{}).value||'',
+        respDept: (document.getElementById('fs-respDept')||{}).value||'',
+        transferPerson: (document.getElementById('fs-transferPerson')||{}).value||'',
+        transferDept: (document.getElementById('fs-transferDept')||{}).value||'',
+        fileDateFrom: (document.getElementById('fs-fileDateFrom')||{}).value||'',
+        fileDateTo: (document.getElementById('fs-fileDateTo')||{}).value||'',
+        receiveDateFrom: (document.getElementById('fs-receiveDateFrom')||{}).value||'',
+        receiveDateTo: (document.getElementById('fs-receiveDateTo')||{}).value||'',
+        borrowStatus: (document.getElementById('fs-borrowStatus')||{}).value||'',
+        preserveStatus: (document.getElementById('fs-preserveStatus')||{}).value||''
+      };
+      render();
+    };
+
+    // Search reset
+    var bsr = document.getElementById('btn-search-reset');
+    if(bsr) bsr.onclick = function(){
+      S.ledgerFilters = {sn:'',code:'',title:'',year:'',secLv:'',cat1:'',respPerson:'',respDept:'',transferPerson:'',transferDept:'',fileDateFrom:'',fileDateTo:'',receiveDateFrom:'',receiveDateTo:'',borrowStatus:'',preserveStatus:''};
+      render();
+    };
+
+    // New button
+    var bn = document.getElementById('btn-new');
+    if(bn) bn.onclick = function(){S.showNewDrawer=true;S.editItem=null;render();};
+
+    // Import
+    var bi = document.getElementById('btn-import');
+    if(bi) bi.onclick = function(){S.showImportDrawer=true;S.importStep=1;S.importConfig={mode:'add',file:null,mapping:{},matchField:'code'};render();};
+
+    // Export
+    var be = document.getElementById('btn-export');
+    if(be) be.onclick = function(){toast('导出成功，已生成 ledger_export.csv');};
+
+    // Detail buttons
+    document.querySelectorAll('.ledger-detail').forEach(function(el){
+      el.onclick = function(){
+        var idx = parseInt(this.getAttribute('data-idx'));
+        S.detailItem = LEDGER[idx]; S.showDetailDrawer = true; render();
+      };
+    });
+    // Edit buttons
+    document.querySelectorAll('.ledger-edit').forEach(function(el){
+      el.onclick = function(){
+        var idx = parseInt(this.getAttribute('data-idx'));
+        S.editItem = LEDGER[idx]; S.showNewDrawer = true; render();
+      };
+    });
+    // Delete buttons
+    document.querySelectorAll('.ledger-del').forEach(function(el){
+      el.onclick = function(){
+        var idx = parseInt(this.getAttribute('data-idx'));
+        if(confirm('确认删除档案 "'+LEDGER[idx].title+'" 吗？')){
+          LEDGER.splice(idx,1); toast('删除成功'); render();
+        }
+      };
+    });
+
+    // New drawer events
+    var nc = document.getElementById('new-close');
+    var nca = document.getElementById('new-cancel');
+    var no = document.getElementById('new-overlay');
+    var ns = document.getElementById('new-save');
+    if(nc) nc.onclick = function(){S.showNewDrawer=false;S.editItem=null;render();};
+    if(nca) nca.onclick = function(){S.showNewDrawer=false;S.editItem=null;render();};
+    if(no) no.onclick = function(e){if(e.target===no){S.showNewDrawer=false;S.editItem=null;render();}};
+    if(ns) ns.onclick = function(){
+      // Validation - check required fields
+      var requiredIds = ['f-title','f-year','f-cat2','f-fondsNo','f-whName','f-caseName'];
+      var valid = true;
+      requiredIds.forEach(function(id){
+        var el = document.getElementById(id);
+        if(el && !el.value.trim()){
+          el.classList.add('error');
+          valid = false;
+        } else if(el){ el.classList.remove('error'); }
+      });
+      if(!valid){toast('请填写所有必填字段（红色边框标记）');return;}
+
+      var isEdit = !!S.editItem;
+      var files = [];
+      document.querySelectorAll('#file-list .file-item').forEach(function(fi){
+        var nameEl = fi.querySelector('[data-field="name"]');
+        var summaryEl = fi.querySelector('[data-field="summary"]');
+        var typeEl = fi.querySelector('[data-field="type"]');
+        files.push({
+          name: nameEl?nameEl.value:'',
+          summary: summaryEl?summaryEl.value:'',
+          type: typeEl?typeEl.value:'PDF'
+        });
+      });
+      var data = {
+        sn: document.getElementById('f-sn').value,
+        code: document.getElementById('f-code').value,
+        year: document.getElementById('f-year').value,
+        title: document.getElementById('f-title').value,
+        secLv: document.getElementById('f-secLv').value,
+        copies: parseInt(document.getElementById('f-copies').value)||1,
+        cat1: document.getElementById('f-cat1').value,
+        cat2: document.getElementById('f-cat2').value,
+        respPerson: document.getElementById('f-respPerson').value,
+        respDept: document.getElementById('f-respDept').value,
+        transferPerson: document.getElementById('f-transferPerson').value,
+        transferDept: document.getElementById('f-transferDept').value,
+        fileDate: document.getElementById('f-fileDate').value,
+        receiveDate: document.getElementById('f-receiveDate').value,
+        pages: parseInt(document.getElementById('f-pages').value)||0,
+        summary: document.getElementById('f-summary').value,
+        fondsNo: document.getElementById('f-fondsNo').value,
+        fondsName: document.getElementById('f-fondsName').value,
+        whName: document.getElementById('f-whName').value,
+        whNo: document.getElementById('f-whNo').value,
+        caseNo: document.getElementById('f-caseNo').value,
+        caseName: document.getElementById('f-caseName').value,
+        seqNo: document.getElementById('f-seqNo').value,
+        borrowStatus: document.getElementById('f-borrowStatus').value,
+        borrower: document.getElementById('f-borrower').value,
+        preserveStatus: document.getElementById('f-preserveStatus').value,
+        destroyTime: document.getElementById('f-destroyTime').value,
+        checkResult: document.getElementById('f-checkResult').value,
+        checkTime: document.getElementById('f-checkTime').value,
+        submitter: document.getElementById('f-submitter').value,
+        submitTime: new Date().toISOString().slice(0,16).replace('T',' '),
+        updateTime: new Date().toISOString().slice(0,16).replace('T',' '),
+        files: files
+      };
+      if(isEdit){
+        var idx = LEDGER.indexOf(S.editItem);
+        if(idx>=0){ LEDGER[idx] = data; toast('修改成功'); }
+      } else {
+        LEDGER.unshift(data); NEXT_SN++; toast('新建成功');
+      }
+      S.showNewDrawer=false; S.editItem=null; render();
+    };
+
+    // Add file button in drawer
+    var afb = document.getElementById('add-file-btn');
+    if(afb) afb.onclick = function(){
+      var fl = document.getElementById('file-list');
+      if(fl){
+        var idx = fl.querySelectorAll('.file-item').length;
+        var div = document.createElement('div');
+        div.innerHTML = fileItemHTML(idx,null);
+        fl.appendChild(div.firstElementChild);
+        bindFileRemoveEvents();
+        bindUploadEvents();
+      }
+    };
+    bindFileRemoveEvents();
+    bindUploadEvents();
+
+    // Detail drawer events
+    var dc = document.getElementById('detail-close');
+    var dov = document.getElementById('detail-overlay');
+    if(dc) dc.onclick = function(){S.showDetailDrawer=false;S.detailItem=null;render();};
+    if(dov) dov.onclick = function(e){if(e.target===dov){S.showDetailDrawer=false;S.detailItem=null;render();}};
+
+    // ===== Column Settings =====
+    var bcs = document.getElementById('btn-col-set');
+    if(bcs) bcs.onclick = function(e){
+      e.stopPropagation();
+      if(S.showColPopover){S.showColPopover=false;S.ledgerPendingCols=null;}
+      else {S.showColPopover=true;S.ledgerPendingCols=S.visibleCols.slice();}
+      render();
+    };
+    // Checkbox: toggle in pending state only (no immediate render)
+    document.querySelectorAll('#col-popover input[type=checkbox]').forEach(function(cb){
+      cb.onclick = function(e){e.stopPropagation();}; // prevent label double-fire
+      cb.onchange = function(){
+        var k = this.getAttribute('data-col');
+        if(!S.ledgerPendingCols) S.ledgerPendingCols = S.visibleCols.slice();
+        if(this.checked){ if(S.ledgerPendingCols.indexOf(k)<0) S.ledgerPendingCols.push(k); }
+        else { var i=S.ledgerPendingCols.indexOf(k); if(i>=0) S.ledgerPendingCols.splice(i,1); }
+      };
+    });
+    // Confirm
+    var cfm = document.getElementById('col-confirm');
+    if(cfm) cfm.onclick = function(e){
+      e.stopPropagation();
+      if(S.ledgerPendingCols) S.visibleCols = S.ledgerPendingCols.slice();
+      S.showColPopover = false; S.ledgerPendingCols = null;
+      render();
+    };
+    // Cancel
+    var ccl = document.getElementById('col-cancel');
+    if(ccl) ccl.onclick = function(e){
+      e.stopPropagation();
+      S.showColPopover = false; S.ledgerPendingCols = null;
+      render();
+    };
+    // Close on outside click
+    document.addEventListener('click',function closeCol(e){
+      if(!e.target.closest('.col-settings')){S.showColPopover=false;S.ledgerPendingCols=null;}
+    },{once:true});
+
+    // ===== Borrow Buttons =====
+    LEDGER.forEach(function(d,i){
+      var bb = document.getElementById('btn-borrow-'+i);
+      if(bb) bb.onclick = function(){
+        if(d.borrowStatus==='借出'){toast('该档案已被借出，无法再次借阅');return;}
+        S.borrowItem=d; S.showBorrowDrawer=true; render();
+      };
+    });
+
+    // ===== Borrow Drawer Events =====
+    var bcl = document.getElementById('borrow-close');
+    var bca = document.getElementById('borrow-cancel');
+    var bov = document.getElementById('borrow-overlay');
+    var bsb = document.getElementById('borrow-submit');
+    if(bcl) bcl.onclick = function(){S.showBorrowDrawer=false;S.borrowItem=null;render();};
+    if(bca) bca.onclick = function(){S.showBorrowDrawer=false;S.borrowItem=null;render();};
+    if(bov) bov.onclick = function(e){if(e.target===bov){S.showBorrowDrawer=false;S.borrowItem=null;render();}};
+    if(bsb) bsb.onclick = function(){
+      var person = document.getElementById('borrow-person').value.trim();
+      var purpose = document.getElementById('borrow-purpose').value.trim();
+      var retDate = document.getElementById('borrow-return-date').value;
+      if(!person){toast('请输入借阅人');return;}
+      if(!purpose){toast('请输入借阅用途');return;}
+      if(!retDate){toast('请选择预计归还日期');return;}
+      var item = S.borrowItem;
+      if(item){
+        item.borrowStatus='借出';
+        item.borrower=person;
+        item.updateTime=new Date().toISOString().slice(0,16).replace('T',' ');
+      }
+      toast('借阅申请已提交！');
+      S.showBorrowDrawer=false;S.borrowItem=null;render();
+    };
+
+    // ===== Import Drawer Events =====
+  }
+}
+
+// ===== Batch Upload Events =====
+if(S.sub==='archives-upload'){
+  // New doc button
+  var bnd = document.getElementById('batch-new-doc');
+  if(bnd) bnd.onclick = function(){S.batchShowNewDoc=true;render();};
+
+  // New doc drawer events
+  var bdc = document.getElementById('batch-doc-close');
+  var bdca = document.getElementById('batch-doc-cancel');
+  var bdov = document.getElementById('batch-doc-overlay');
+  var bds = document.getElementById('batch-doc-save');
+  if(bdc) bdc.onclick = function(){S.batchShowNewDoc=false;render();};
+  if(bdca) bdca.onclick = function(){S.batchShowNewDoc=false;render();};
+  if(bdov) bdov.onclick = function(e){if(e.target===bdov){S.batchShowNewDoc=false;render();}};
+  if(bds) bds.onclick = function(){
+    var code = document.getElementById('batch-code').value.trim();
+    var name = document.getElementById('batch-name').value.trim();
+    if(!code||!name){toast('请填写档案号和档案名称');return;}
+    BUILD_DOCS.unshift({
+      id:'JD-2025-'+String(NEXT_JD).padStart(3,'0'),code:code,name:name,
+      cat:document.getElementById('batch-cat').value,
+      fileCount:parseInt(document.getElementById('batch-fileCount').value)||1,
+      status:'pending',
+      createTime:new Date().toISOString().slice(0,16).replace('T',' '),
+      note:document.getElementById('batch-note').value
+    });
+    NEXT_JD++;S.batchShowNewDoc=false;toast('建档单创建成功');render();
+  };
+
+  // Edit doc
+  document.querySelectorAll('.batch-edit-doc').forEach(function(el){
+    el.onclick = function(){
+      var idx = parseInt(this.getAttribute('data-idx'));
+      var d = BUILD_DOCS[idx];
+      var nCode = prompt('档案号',d.code);
+      var nName = prompt('档案名称',d.name);
+      if(nCode&&nName){d.code=nCode;d.name=nName;toast('修改成功');render();}
+    };
+  });
+
+  // Delete doc
+  document.querySelectorAll('.batch-del-doc').forEach(function(el){
+    el.onclick = function(){
+      var idx = parseInt(this.getAttribute('data-idx'));
+      if(confirm('确认删除建档单 '+BUILD_DOCS[idx].id+' 吗？')){
+        BUILD_DOCS.splice(idx,1);toast('删除成功');render();
+      }
+    };
+  });
+
+  // Upload zone
+  var buz = document.getElementById('batch-upload-zone');
+  var bfi = document.getElementById('batch-file-input');
+  if(buz&&bfi){buz.onclick=function(){bfi.click();};bfi.onchange=function(){
+    var f=this.files[0];if(f){S.batchZipFile={name:f.name,size:(f.size/1024/1024).toFixed(1)+' MB'};render();}
+  };}
+
+  // Remove file
+  var brf = document.getElementById('batch-remove-file');
+  if(brf) brf.onclick = function(e){e.stopPropagation();S.batchZipFile=null;render();};
+
+  // Confirm upload
+  var bcu = document.getElementById('batch-confirm-upload');
+  if(bcu) bcu.onclick = function(){
+    BUILD_DOCS.forEach(function(d){
+      if(d.status==='pending'&&['DA-2025-101','DA-2025-102','DA-2025-103'].indexOf(d.code)>=0){
+        d.status='uploaded';
+      }
+    });
+    S.batchZipFile=null;toast('上传成功！已匹配的建档单已更新');render();
+  };
+}
+
+
+// Extract ledger events to reusable function (for partial re-renders)
+function bindLedgerEvents(){
+  // Detail
+  document.querySelectorAll('.ledger-detail').forEach(function(el){
+    el.onclick = function(){
+      var idx = parseInt(this.getAttribute('data-idx'));
+      S.detailItem = LEDGER[idx]; S.showDetailDrawer = true; render();
+    };
+  });
+  // Edit
+  document.querySelectorAll('.ledger-edit').forEach(function(el){
+    el.onclick = function(){
+      var idx = parseInt(this.getAttribute('data-idx'));
+      S.editItem = LEDGER[idx]; S.showNewDrawer = true; render();
+    };
+  });
+  // Delete
+  document.querySelectorAll('.ledger-del').forEach(function(el){
+    el.onclick = function(){
+      var idx = parseInt(this.getAttribute('data-idx'));
+      if(confirm('确认删除档案 "'+LEDGER[idx].title+'" 吗？')){
+        LEDGER.splice(idx,1); toast('删除成功'); render();
+      }
+    };
+  });
+  // Borrow
+  LEDGER.forEach(function(d,i){
+    var bb = document.getElementById('btn-borrow-'+i);
+    if(bb) bb.onclick = function(){
+      if(d.borrowStatus==='借出'){toast('该档案已被借出，无法再次借阅');return;}
+      S.borrowItem=d; S.showBorrowDrawer=true; render();
+    };
+  });
+}
+
+function bindFileRemoveEvents(){
+  document.querySelectorAll('.remove-file').forEach(function(el){
+    el.onclick = function(e){
+      e.stopPropagation();
+      var fi = this.closest('.file-item');
+      if(fi) fi.remove();
+    };
+  });
+}
+
+function bindUploadEvents(){
+  document.querySelectorAll('.upload-trigger').forEach(function(btn){
+    btn.onclick = function(e){
+      e.stopPropagation();
+      var fi = this.closest('.file-item');
+      var input = fi ? fi.querySelector('.file-hidden-input') : null;
+      if(input) input.click();
+    };
+  });
+  document.querySelectorAll('.file-hidden-input').forEach(function(input){
+    input.onchange = function(){
+      var file = this.files[0];
+      if(!file) return;
+      var fi = this.closest('.file-item');
+      // Remove existing upload row
+      var existing = fi.querySelector('.file-upload-row');
+      if(existing) existing.remove();
+      // Add new upload row
+      var row = document.createElement('div');
+      row.className = 'file-upload-row';
+      row.innerHTML = '<div class="fu-icon" style="background:#f6ffed;color:#52c41a">✅</div><div class="fu-info"><div class="fu-name">'+file.name+'</div><div class="fu-size">'+(file.size/1024/1024).toFixed(1)+' MB</div></div>';
+      // Insert after the flex row (before the remove button)
+      var removeBtn = fi.querySelector('.remove-file');
+      if(removeBtn) fi.insertBefore(row, removeBtn);
+      else fi.appendChild(row);
+    };
+  });
+}
+
+// ===== Init =====
+render();
+</script>
+</body>
+</html>
