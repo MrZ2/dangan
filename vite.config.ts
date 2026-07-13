@@ -12,9 +12,12 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     assetsDir: 'assets',
+    rollupOptions: {
+      input: 'dev.html',
+    },
   },
   server: {
     port: 3000,
-    open: true,
+    open: '/dev.html',
   },
 });

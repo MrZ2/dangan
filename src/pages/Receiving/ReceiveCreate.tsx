@@ -3,7 +3,9 @@ import { Table, Button, Tag, Space, Input, Drawer, Form, Descriptions, Select, m
 import type { ColumnsType } from 'antd/es/table';
 import { PlusOutlined, EyeOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
 import { useArchiveStore } from '@/store/useArchiveStore';
+import { useConfigStore } from '@/store/useConfigStore';
 import type { ReceiveArchive } from '@/types/archive';
+import type { Category } from '@/types/config';
 
 const { Option } = Select;
 const secLevelColors: Record<string, string> = { '公开': 'green', '内部': 'orange', '秘密': 'gold', '机密': 'red', '绝密': 'magenta' };
@@ -11,12 +13,21 @@ const secLevelColors: Record<string, string> = { '公开': 'green', '内部': 'o
 const ReceiveCreate: React.FC = () => {
   const store = useArchiveStore();
   const { receiveArchives, addReceiveArchive, updateReceiveArchive, deleteReceiveArchive } = store;
+  const configStore = useConfigStore();
+  const categories = configStore.categories as Category[];
+  const cat1Options = categories.filter(c => c.level === 1);
+  const cat2Map = new Map<string, Category[]>();
+  categories.filter(c => c.level === 2).forEach(c => {
+    if (!cat2Map.has(c.parent)) cat2Map.set(c.parent, []);
+    cat2Map.get(c.parent)!.push(c);
+  });
   const [searchText, setSearchText] = useState('');
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [detailOpen, setDetailOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<ReceiveArchive | null>(null);
   const [detailItem, setDetailItem] = useState<ReceiveArchive | null>(null);
   const [form] = Form.useForm();
+  const watchedCat1 = Form.useWatch('cat1', form);
 
   const filtered = useMemo(() => {
     if (!searchText) return receiveArchives;
@@ -115,8 +126,16 @@ const ReceiveCreate: React.FC = () => {
             <Form.Item name="fondsName" label="所属全宗"><Input /></Form.Item>
             <Form.Item name="year" label="年度"><Input /></Form.Item>
             <Form.Item name="fileDate" label="文件日期"><Input /></Form.Item>
-            <Form.Item name="cat1" label="一级类目"><Input /></Form.Item>
-            <Form.Item name="cat2" label="二级类目"><Input /></Form.Item>
+            <Form.Item name="cat1" label="一级类目">
+              <Select placeholder="请选择一级类目" allowClear onChange={() => form.setFieldValue('cat2', undefined)}>
+                {cat1Options.map(c => <Option key={c.name} value={c.name}>{c.name}</Option>)}
+              </Select>
+            </Form.Item>
+            <Form.Item name="cat2" label="二级类目">
+              <Select placeholder={watchedCat1 ? '请选择二级类目' : '请先选择一级类目'} allowClear disabled={!watchedCat1}>
+                {(cat2Map.get(watchedCat1) || []).map(c => <Option key={c.name} value={c.name}>{c.name}</Option>)}
+              </Select>
+            </Form.Item>
             <Form.Item name="copies" label="份数"><Input type="number" /></Form.Item>
             <Form.Item name="archDate" label="建档日期"><Input /></Form.Item>
           </div>

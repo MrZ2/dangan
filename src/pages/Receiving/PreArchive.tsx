@@ -3,13 +3,23 @@ import { Table, Button, Tag, Space, Input, Select, Drawer, Form, Descriptions, M
 import type { ColumnsType } from 'antd/es/table';
 import { PlusOutlined, EyeOutlined, EditOutlined, DeleteOutlined, FileAddOutlined } from '@ant-design/icons';
 import { useArchiveStore } from '@/store/useArchiveStore';
+import { useConfigStore } from '@/store/useConfigStore';
 import type { PreArchive } from '@/types/archive';
+import type { Category } from '@/types/config';
 
 const { Option } = Select;
 
 const PreArchivePage: React.FC = () => {
   const store = useArchiveStore();
   const { preArchive, addPreArchive, updatePreArchive, deletePreArchive } = store;
+  const configStore = useConfigStore();
+  const categories = configStore.categories as Category[];
+  const cat1Options = categories.filter(c => c.level === 1);
+  const cat2Map = new Map<string, Category[]>();
+  categories.filter(c => c.level === 2).forEach(c => {
+    if (!cat2Map.has(c.parent)) cat2Map.set(c.parent, []);
+    cat2Map.get(c.parent)!.push(c);
+  });
   const [searchText, setSearchText] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -17,6 +27,7 @@ const PreArchivePage: React.FC = () => {
   const [editingItem, setEditingItem] = useState<PreArchive | null>(null);
   const [detailItem, setDetailItem] = useState<PreArchive | null>(null);
   const [form] = Form.useForm();
+  const watchedCat1 = Form.useWatch('cat1', form);
 
   const filtered = useMemo(() => {
     return preArchive.filter(item => {
@@ -135,8 +146,16 @@ const PreArchivePage: React.FC = () => {
             <Form.Item name="source" label="来源" rules={[{ required: true }]}><Input /></Form.Item>
             <Form.Item name="year" label="年度"><Input /></Form.Item>
             <Form.Item name="fileDate" label="文件日期"><Input /></Form.Item>
-            <Form.Item name="cat1" label="一级类目"><Input /></Form.Item>
-            <Form.Item name="cat2" label="二级类目"><Input /></Form.Item>
+            <Form.Item name="cat1" label="一级类目">
+              <Select placeholder="请选择一级类目" allowClear onChange={() => form.setFieldValue('cat2', undefined)}>
+                {cat1Options.map(c => <Option key={c.name} value={c.name}>{c.name}</Option>)}
+              </Select>
+            </Form.Item>
+            <Form.Item name="cat2" label="二级类目">
+              <Select placeholder={watchedCat1 ? '请选择二级类目' : '请先选择一级类目'} allowClear disabled={!watchedCat1}>
+                {(cat2Map.get(watchedCat1) || []).map(c => <Option key={c.name} value={c.name}>{c.name}</Option>)}
+              </Select>
+            </Form.Item>
             <Form.Item name="copies" label="份数"><Input type="number" /></Form.Item>
             <Form.Item name="submitter" label="提交人"><Input /></Form.Item>
             <Form.Item name="submitDept" label="提交部门"><Input /></Form.Item>

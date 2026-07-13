@@ -10,6 +10,11 @@ import Grouping from '@/pages/Receiving/Grouping';
 import WarehouseStorage from '@/pages/Warehouse/Storage';
 import ArchiveBoxPage from '@/pages/Warehouse/ArchiveBox';
 import WarehouseList from '@/pages/Warehouse/WarehouseList';
+import ShelvingPage from '@/pages/Warehouse/ShelvingPage';
+import CompactShelfPage from '@/pages/Warehouse/CompactShelfPage';
+import UnshelvingPage from '@/pages/Warehouse/UnshelvingPage';
+import OutboundPage from '@/pages/Warehouse/OutboundPage';
+import InboundPage from '@/pages/Warehouse/InboundPage';
 import BorrowingList from '@/pages/Borrowing/BorrowingList';
 import ConfigList from '@/pages/Config/ConfigList';
 import RoleManagement from '@/pages/Config/RoleManagement';
@@ -37,11 +42,11 @@ export default function AppRoutes() {
       {/* Warehouse pages */}
       <Route path="/warehouse/storage" element={<MainLayout><WarehouseStorage /></MainLayout>} />
       <Route path="/warehouse/box" element={<MainLayout><ArchiveBoxPage /></MainLayout>} />
-      <Route path="/warehouse/inbound" element={<MainLayout><WarehouseList type="inbound" title="入库单" /></MainLayout>} />
-      <Route path="/warehouse/outbound" element={<MainLayout><WarehouseList type="outbound" title="出库单" /></MainLayout>} />
-      <Route path="/warehouse/shelving" element={<MainLayout><WarehouseList type="shelving" title="上架单" /></MainLayout>} />
-      <Route path="/warehouse/unshelving" element={<MainLayout><WarehouseList type="unshelving" title="下架单" /></MainLayout>} />
-      <Route path="/warehouse/compact" element={<MainLayout><WarehouseList type="compact" title="密集柜信息" /></MainLayout>} />
+      <Route path="/warehouse/inbound" element={<MainLayout><InboundPage /></MainLayout>} />
+      <Route path="/warehouse/outbound" element={<MainLayout><OutboundPage /></MainLayout>} />
+      <Route path="/warehouse/shelving" element={<MainLayout><ShelvingPage /></MainLayout>} />
+      <Route path="/warehouse/unshelving" element={<MainLayout><UnshelvingPage /></MainLayout>} />
+      <Route path="/warehouse/compact" element={<MainLayout><CompactShelfPage /></MainLayout>} />
       <Route path="/warehouse/temp" element={<MainLayout><WarehouseList type="temp" title="温湿度登记" /></MainLayout>} />
       <Route path="/warehouse/access" element={<MainLayout><WarehouseList type="access" title="人员出入库登记" /></MainLayout>} />
 

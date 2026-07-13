@@ -148,6 +148,7 @@ const MainLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
           borderRight: `1px solid ${token.colorBorderSecondary}`,
         }}
       >
+        <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
         <div
           style={{
             height: 64,
@@ -190,6 +191,7 @@ const MainLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
           items={menuItems}
           style={{ borderRight: 0, flex: 1, overflow: 'auto' }}
         />
+        </div>
       </Sider>
       <Layout>
         <Header

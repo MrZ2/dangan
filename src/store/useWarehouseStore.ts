@@ -152,6 +152,7 @@ export const useWarehouseStore = create<WarehouseState>()(
     }),
     {
       name: 'warehouse-data',
+      version: 2,
     }
   )
 );

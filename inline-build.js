@@ -7,7 +7,7 @@ const dist = path.join(__dirname, 'dist');
 const outPath = path.join(__dirname, 'index.html');
 
 // Read build outputs
-const html = fs.readFileSync(path.join(dist, 'index.html'), 'utf-8');
+const html = fs.readFileSync(path.join(dist, 'dev.html'), 'utf-8');
 
 // Find the JS and CSS files
 const jsFile = fs.readdirSync(path.join(dist, 'assets')).find(f => f.endsWith('.js'));

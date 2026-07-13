@@ -63,13 +63,6 @@ const Dashboard: React.FC = () => {
     total: instances.length,
   }), [instances]);
 
-  // Warehouse usage
-  const whUsage = useMemo(() => {
-    const totalCap = compactShelves.reduce((s, c) => s + c.cap, 0) || 1;
-    const totalUsed = compactShelves.reduce((s, c) => s + c.used, 0);
-    return { totalCap, totalUsed, rate: Math.round((totalUsed / totalCap) * 100) };
-  }, [compactShelves]);
-
   const barItem = (label: string, v: number, max: number, color: string) => (
     <div key={label} style={{ marginBottom: 10 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}>
@@ -112,17 +105,6 @@ const Dashboard: React.FC = () => {
         <Col span={8}>
           <Card title="档案密级分布" size="small" style={{ borderRadius: 8, marginBottom: 16 }}>
             {bySec.map(s => barItem(s.name, s.count, totalArchives, s.name === '机密' || s.name === '绝密' ? '#ff4d4f' : '#fa8c16'))}
-          </Card>
-        </Col>
-        <Col span={8}>
-          <Card title="库房使用率" size="small" style={{ borderRadius: 8, marginBottom: 16 }}>
-            <div style={{ textAlign: 'center', padding: 12 }}>
-              <Progress type="circle" percent={whUsage.rate} size={100}
-                strokeColor={whUsage.rate > 80 ? '#ff4d4f' : whUsage.rate > 60 ? '#fa8c16' : '#52c41a'} />
-              <div style={{ marginTop: 8, fontSize: 13, color: '#8c8c8c' }}>
-                已用 {whUsage.totalUsed} / 总容量 {whUsage.totalCap} 册
-              </div>
-            </div>
           </Card>
         </Col>
       </Row>

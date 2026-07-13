@@ -17,57 +17,49 @@ export const ARCHIVE_BOXES: ArchiveBox[] = [
 ];
 
 export const INBOUND_ORDERS: InboundOrder[] = [
-  {sn:'RK-2025-001',code:'RK-2025-0056',boxCode:'HX-A03-0012',barcode:'BC-20250001',fondsName:'XX集团',startCase:'AJ-2025-001',endCase:'AJ-2025-030',packer:'赵刚',packDate:'2025-06-28',checker:'张立',checkTime:'2025-06-29',operator:'赵刚',inTime:'2025-06-28 14:30',wh:'主档案库房',loc:'A区-03排-05层',status:'已完成'},
-  {sn:'RK-2025-002',code:'RK-2025-0055',boxCode:'HX-B01-0023',barcode:'BC-20250002',fondsName:'XX集团',startCase:'AJ-2025-031',endCase:'AJ-2025-060',packer:'赵刚',packDate:'2025-06-27',checker:'张立',checkTime:'2025-06-28',operator:'赵刚',inTime:'2025-06-27 10:15',wh:'主档案库房',loc:'B区-01排-03层',status:'已完成'},
-  {sn:'RK-2025-003',code:'RK-2025-0054',boxCode:'HX-A02-0018',barcode:'BC-20250003',fondsName:'XX集团',startCase:'AJ-2025-061',endCase:'AJ-2025-090',packer:'王强',packDate:'2025-06-26',checker:'赵刚',checkTime:'2025-06-27',operator:'王强',inTime:'2025-06-26 16:00',wh:'备用档案库房',loc:'A区-02排-07层',status:'已完成'},
-  {sn:'RK-2025-004',code:'RK-2025-0053',boxCode:'HX-D01-0001',barcode:'BC-20250005',fondsName:'XX集团',startCase:'AJ-2025-111',endCase:'AJ-2025-150',packer:'赵刚',packDate:'2025-06-15',checker:'王强',checkTime:'2025-06-16',operator:'赵刚',inTime:'2025-06-25 09:45',wh:'科技档案库房',loc:'D区-01排-01层',status:'已完成'},
-  {sn:'RK-2025-005',code:'RK-2025-0052',boxCode:'HX-C01-0005',barcode:'BC-20250004',fondsName:'XX集团',startCase:'AJ-2025-091',endCase:'AJ-2025-110',packer:'李芳',packDate:'2025-06-20',checker:'张立',checkTime:'2025-06-21',operator:'李芳',inTime:'2025-06-20 11:00',wh:'财务档案专用库房',loc:'C区-01排-01层',status:'已完成'}
+  {code:'RK-2025-0056',wh:'主档案库房',date:'2025-06-28',operator:'赵刚',reason:'档案入库上架',boxes:['HX-A03-0012']},
+  {code:'RK-2025-0055',wh:'主档案库房',date:'2025-06-27',operator:'王强',reason:'设备维修档案入库',boxes:['HX-B01-0023','HX-A02-0018']},
+  {code:'RK-2025-0054',wh:'科技档案库房',date:'2025-06-26',operator:'赵刚',reason:'项目档案入库',boxes:['HX-D01-0001']},
 ];
 
 export const OUTBOUND_ORDERS: OutboundOrder[] = [
-  {code:'CK-2025-0023',borrowId:'BR-2025-0338',boxCode:'HX-A03-0012',count:3,operator:'赵刚',time:'2025-06-25 10:30',purpose:'借阅出库',status:'已完成'},
-  {code:'CK-2025-0022',borrowId:'BR-2025-0335',boxCode:'HX-B01-0023',count:5,operator:'赵刚',time:'2025-06-20 14:00',purpose:'借阅出库',status:'已完成'},
-  {code:'CK-2025-0021',borrowId:'-',boxCode:'HX-A02-0018',count:2,operator:'王强',time:'2025-06-18 09:15',purpose:'鉴定审查',status:'已完成'},
-  {code:'CK-2025-0020',borrowId:'BR-2025-0328',boxCode:'HX-C01-0005',count:1,operator:'李芳',time:'2025-06-15 16:00',purpose:'借阅出库',status:'已完成'},
-  {code:'CK-2025-0019',borrowId:'-',boxCode:'HX-D01-0001',count:4,operator:'赵刚',time:'2025-06-10 08:30',purpose:'数字化扫描',status:'已完成'}
+  {code:'CK-2025-0023',wh:'主档案库房',date:'2025-06-25',operator:'赵刚',reason:'借阅出库',boxes:['HX-A03-0012','HX-B01-0023']},
+  {code:'CK-2025-0022',wh:'主档案库房',date:'2025-06-20',operator:'王强',reason:'数字化扫描',boxes:['HX-A02-0018']},
+  {code:'CK-2025-0021',wh:'科技档案库房',date:'2025-06-18',operator:'赵刚',reason:'鉴定审查',boxes:['HX-D01-0001']},
 ];
 
 export const SHELVING_ORDERS: ShelvingOrder[] = [
-  {code:'SJ-2025-0012',boxCode:'HX-A03-0012',fromLoc:'临时存放区',toLoc:'A区-03排-05层',operator:'赵刚',time:'2025-06-28 15:00'},
-  {code:'SJ-2025-0011',boxCode:'HX-D01-0001',fromLoc:'临时存放区',toLoc:'D区-01排-01层',operator:'赵刚',time:'2025-06-25 10:00'},
-  {code:'SJ-2025-0010',boxCode:'HX-B01-0023',fromLoc:'A区-02排-03层',toLoc:'B区-01排-03层',operator:'王强',time:'2025-06-20 09:00'},
-  {code:'SJ-2025-0009',boxCode:'HX-C01-0005',fromLoc:'临时存放区',toLoc:'C区-01排-01层',operator:'李芳',time:'2025-06-15 14:00'},
-  {code:'SJ-2025-0008',boxCode:'HX-A02-0018',fromLoc:'-',toLoc:'A区-02排-07层',operator:'赵刚',time:'2025-06-10 11:00'}
+  {code:'SJ-2025-0012',boxCode:'HX-A03-0012',boxInfo:'HX-A03-0012',barcode:'BC-20250001',boxSpec:'标准盒(30册)',packer:'赵刚',packDate:'2025-06-28',inWH:'主档案库房',shelfCode:'MJG-A01',fromLoc:'临时存放区',toLoc:'A区-03排-05层',face:'正面',layer:'1层',column:'01栏',columnName:'历史档案区',verified:'已校验',operator:'赵刚',time:'2025-06-28 15:00'},
+  {code:'SJ-2025-0011',boxCode:'HX-D01-0001',boxInfo:'HX-D01-0001',barcode:'BC-20250005',boxSpec:'大号盒(40册)',packer:'赵刚',packDate:'2025-06-15',inWH:'科技档案库房',shelfCode:'MJG-D01',fromLoc:'临时存放区',toLoc:'D区-01排-01层',face:'侧面',layer:'1层',column:'01栏',columnName:'科技档案区',verified:'已校验',operator:'赵刚',time:'2025-06-25 10:00'},
+  {code:'SJ-2025-0010',boxCode:'HX-B01-0023',boxInfo:'HX-B01-0023',barcode:'BC-20250002',boxSpec:'标准盒(30册)',packer:'赵刚',packDate:'2025-06-27',inWH:'主档案库房',shelfCode:'MJG-B01',fromLoc:'A区-02排-03层',toLoc:'B区-01排-03层',face:'背面',layer:'2层',column:'03栏',columnName:'行政档案区',verified:'已校验',operator:'王强',time:'2025-06-20 09:00'},
 ];
 
 export const UNSHELVING_ORDERS: UnshelvingOrder[] = [
-  {code:'XJ-2025-0005',boxCode:'HX-A03-0012',loc:'A区-03排-05层',reason:'借阅出库',operator:'赵刚',time:'2025-06-25 10:00'},
-  {code:'XJ-2025-0004',boxCode:'HX-B01-0023',loc:'B区-01排-03层',reason:'数字化扫描',operator:'王强',time:'2025-06-18 14:00'},
-  {code:'XJ-2025-0003',boxCode:'HX-A02-0018',loc:'A区-02排-07层',reason:'鉴定审查',operator:'赵刚',time:'2025-06-15 09:00'},
-  {code:'XJ-2025-0002',boxCode:'HX-C01-0005',loc:'C区-01排-01层',reason:'借阅出库',operator:'李芳',time:'2025-06-10 16:00'},
-  {code:'XJ-2025-0001',boxCode:'HX-D01-0001',loc:'D区-01排-01层',reason:'库房调整',operator:'赵刚',time:'2025-06-05 08:00'}
+  {code:'XJ-2025-0005',boxCode:'HX-A03-0012',barcode:'BC-20250001',scanCode:'BC-20250001',boxNo:'HX-A03-0012',boxSpec:'标准盒(30册)',fondsName:'XX集团',packer:'赵刚',packDate:'2025-06-28',operator:'赵刚',time:'2025-06-25 10:00',reason:'借阅出库'},
+  {code:'XJ-2025-0004',boxCode:'HX-B01-0023',barcode:'BC-20250002',scanCode:'BC-20250002',boxNo:'HX-B01-0023',boxSpec:'标准盒(30册)',fondsName:'XX集团',packer:'赵刚',packDate:'2025-06-27',operator:'王强',time:'2025-06-18 14:00',reason:'数字化扫描'},
+  {code:'XJ-2025-0003',boxCode:'HX-A02-0018',barcode:'BC-20250003',scanCode:'BC-20250003',boxNo:'HX-A02-0018',boxSpec:'标准盒(30册)',fondsName:'XX集团',packer:'王强',packDate:'2025-06-26',operator:'赵刚',time:'2025-06-15 09:00',reason:'鉴定审查'},
 ];
 
 export const COMPACT_SHELVES: CompactShelf[] = [
-  {code:'MJG-A01',wh:'主档案库房',loc:'A区',spec:'10列×6层',cap:240,used:185},
-  {code:'MJG-A02',wh:'主档案库房',loc:'A区',spec:'10列×6层',cap:240,used:210},
-  {code:'MJG-B01',wh:'主档案库房',loc:'B区',spec:'8列×6层',cap:192,used:192},
-  {code:'MJG-C01',wh:'财务档案专用库房',loc:'C区',spec:'6列×5层',cap:120,used:95},
-  {code:'MJG-D01',wh:'科技档案库房',loc:'D区',spec:'8列×5层',cap:160,used:60}
+  {code:'MJG-A01',wh:'主档案库房',face:'正面',layer:'1层',column:'01栏',columnName:'历史档案区',occupied:'是'},
+  {code:'MJG-A02',wh:'主档案库房',face:'正面',layer:'2层',column:'01栏',columnName:'历史档案区',occupied:'是'},
+  {code:'MJG-B01',wh:'主档案库房',face:'背面',layer:'1层',column:'03栏',columnName:'行政档案区',occupied:'否'},
+  {code:'MJG-C01',wh:'财务档案专用库房',face:'正面',layer:'1层',column:'01栏',columnName:'财务档案区',occupied:'是'},
+  {code:'MJG-D01',wh:'科技档案库房',face:'侧面',layer:'1层',column:'01栏',columnName:'科技档案区',occupied:'否'},
 ];
 
 export const TEMP_HUMIDITY: TempHumidity[] = [
-  {time:'2025-06-28 09:00',wh:'主档案库房',temp:22.5,hum:45,status:'正常',recorder:'赵刚'},
-  {time:'2025-06-28 09:00',wh:'备用档案库房',temp:23.1,hum:48,status:'正常',recorder:'赵刚'},
-  {time:'2025-06-28 09:00',wh:'财务档案专用库房',temp:21.8,hum:42,status:'正常',recorder:'赵刚'},
-  {time:'2025-06-27 09:00',wh:'主档案库房',temp:25.5,hum:58,status:'偏高',recorder:'赵刚'},
-  {time:'2025-06-27 09:00',wh:'科技档案库房',temp:19.0,hum:35,status:'偏低',recorder:'王强'}
+  {time:'2025-06-28 09:00',wh:'主档案库房',temp:22.5,hum:45,recorder:'赵刚'},
+  {time:'2025-06-28 09:00',wh:'备用档案库房',temp:23.1,hum:48,recorder:'赵刚'},
+  {time:'2025-06-28 09:00',wh:'财务档案专用库房',temp:21.8,hum:42,recorder:'赵刚'},
+  {time:'2025-06-27 09:00',wh:'主档案库房',temp:25.5,hum:58,recorder:'赵刚'},
+  {time:'2025-06-27 09:00',wh:'科技档案库房',temp:19.0,hum:35,recorder:'王强'}
 ];
 
 export const ACCESS_LOGS: AccessLog[] = [
-  {time:'2025-06-28 14:30',person:'赵刚',dept:'档案管理部',type:'进入',reason:'档案入库上架',wh:'主档案库房',status:'已离开'},
-  {time:'2025-06-28 14:00',person:'李芳',dept:'财务部',type:'进入',reason:'查阅会计档案',wh:'财务档案专用库房',status:'已离开'},
-  {time:'2025-06-28 10:00',person:'王强',dept:'工程管理部',type:'进入',reason:'提取基建档案',wh:'主档案库房',status:'已离开'},
-  {time:'2025-06-28 09:00',person:'赵刚',dept:'档案管理部',type:'进入',reason:'日常巡检',wh:'主档案库房',status:'库房中'},
-  {time:'2025-06-27 16:00',person:'陈敏',dept:'品牌部',type:'进入',reason:'查阅活动照片',wh:'备用档案库房',status:'已离开'}
+  {applicant:'赵刚',dept:'档案管理部',type:'进入',applyTime:'2025-07-01 09:00',wh:'主档案库房',reason:'档案入库上架'},
+  {applicant:'李芳',dept:'财务部',type:'进入',applyTime:'2025-06-28 14:00',wh:'财务档案专用库房',reason:'查阅会计凭证'},
+  {applicant:'王强',dept:'工程管理部',type:'进入',applyTime:'2025-06-25 08:30',wh:'主档案库房',reason:'提取基建档案'},
+  {applicant:'赵刚',dept:'档案管理部',type:'进入',applyTime:'2025-06-20 09:00',wh:'主档案库房',reason:'日常巡检'},
+  {applicant:'陈敏',dept:'品牌部',type:'进入',applyTime:'2025-06-18 16:00',wh:'备用档案库房',reason:'查阅活动照片'},
 ];
