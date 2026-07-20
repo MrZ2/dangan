@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { ArchiveLedger, BuildDoc, PreArchive, CaseFile, BorrowApply, ReceiveArchive } from '@/types/archive';
+import { logAction } from '@/store/useLogStore';
 import { LEDGER as INIT_LEDGER, BUILD_DOCS as INIT_BUILD_DOCS, PRE_ARCHIVE as INIT_PRE_ARCHIVE, CASE_FILES as INIT_CASE_FILES, BORROW_APPLY as INIT_BORROW_APPLY, RECEIVE_ARCHIVES as INIT_RECEIVE_ARCHIVES } from '@/mock/data/ledger';
 
 interface ArchiveState {
@@ -14,6 +15,12 @@ interface ArchiveState {
   nextJd: number;
   nextAj: number;
   nextJs: number;
+  nextJy: number;
+  nextPa: number;
+
+  // Temp state for cross-page data transfer (not persisted)
+  temporaryPreArchive: PreArchive | null;
+  setTemporaryPreArchive: (item: PreArchive | null) => void;
 
   // Ledger CRUD
   addLedgerItem: (item: ArchiveLedger) => void;
@@ -63,6 +70,9 @@ function getInitialState() {
     nextJd: 6,
     nextAj: 6,
     nextJs: 6,
+    nextJy: 8,
+    nextPa: 7,
+    temporaryPreArchive: null,
   };
 }
 
@@ -76,6 +86,7 @@ export const useArchiveStore = create<ArchiveState>()(
           ledger: [item, ...s.ledger],
           nextSn: s.nextSn + 1,
         }));
+        logAction('档案管理', '新增', item.sn, '新增档案：' + item.title);
       },
       updateLedgerItem: (sn, updates) => {
         set((s) => ({
@@ -83,9 +94,12 @@ export const useArchiveStore = create<ArchiveState>()(
             item.sn === sn ? { ...item, ...updates, updateTime: new Date().toLocaleString('zh-CN') } : item
           ),
         }));
+        logAction('档案管理', '编辑', sn, '编辑档案信息');
       },
       deleteLedgerItem: (sn) => {
+        const item = get().ledger.find(i => i.sn === sn);
         set((s) => ({ ledger: s.ledger.filter((item) => item.sn !== sn) }));
+        if (item) logAction('档案管理', '删除', sn, '删除档案：' + item.title);
       },
       getNextSn: () => {
         const n = get().nextSn;
@@ -95,6 +109,8 @@ export const useArchiveStore = create<ArchiveState>()(
         const n = get().nextSn;
         return 'DA-2025-' + String(n).padStart(3, '0');
       },
+
+      setTemporaryPreArchive: (item) => set({ temporaryPreArchive: item }),
 
       addBuildDoc: (item) => {
         set((s) => ({ buildDocs: [item, ...s.buildDocs], nextJd: s.nextJd + 1 }));
@@ -109,7 +125,7 @@ export const useArchiveStore = create<ArchiveState>()(
       },
 
       addPreArchive: (item) => {
-        set((s) => ({ preArchive: [item, ...s.preArchive] }));
+        set((s) => ({ preArchive: [item, ...s.preArchive], nextPa: s.nextPa + 1 }));
       },
       updatePreArchive: (sn, updates) => {
         set((s) => ({
@@ -137,7 +153,7 @@ export const useArchiveStore = create<ArchiveState>()(
       },
 
       addBorrowApply: (item) => {
-        set((s) => ({ borrowApply: [item, ...s.borrowApply] }));
+        set((s) => ({ borrowApply: [item, ...s.borrowApply], nextJy: s.nextJy + 1 }));
       },
       updateBorrowApply: (sn, updates) => {
         set((s) => ({
@@ -166,6 +182,31 @@ export const useArchiveStore = create<ArchiveState>()(
     }),
     {
       name: 'archive-data',
+      version: 2,
+      partialize: (state) => {
+        const { temporaryPreArchive, setTemporaryPreArchive, ...rest } = state;
+        return rest;
+      },
+      merge: (persistedState, currentState) => {
+        if (!persistedState) return currentState;
+        const p = persistedState as any;
+        return {
+          ...currentState,
+          ...p,
+          ledger: p.ledger ?? currentState.ledger,
+          buildDocs: p.buildDocs ?? currentState.buildDocs,
+          preArchive: p.preArchive ?? currentState.preArchive,
+          caseFiles: p.caseFiles ?? currentState.caseFiles,
+          borrowApply: p.borrowApply ?? currentState.borrowApply,
+          receiveArchives: p.receiveArchives ?? currentState.receiveArchives,
+          nextSn: p.nextSn ?? currentState.nextSn,
+          nextJd: p.nextJd ?? currentState.nextJd,
+          nextAj: p.nextAj ?? currentState.nextAj,
+          nextJs: p.nextJs ?? currentState.nextJs,
+          nextJy: p.nextJy ?? currentState.nextJy,
+          nextPa: p.nextPa ?? currentState.nextPa,
+        };
+      },
     }
   )
 );

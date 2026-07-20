@@ -1,9 +1,9 @@
 import React, { useState, useMemo } from 'react';
-import { Table, Tag, Space, Select, Input, Drawer, Descriptions } from 'antd';
+import { Table, Tag, Select, Input, Drawer, Descriptions } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { SearchOutlined, EyeOutlined } from '@ant-design/icons';
 import { useLogStore } from '@/store/useLogStore';
-import type { OperationLog } from '@/types/common';
+import type { OperationLog } from '@/store/useLogStore';
 
 const { Option } = Select;
 

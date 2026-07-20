@@ -6,9 +6,13 @@ export interface ApprovalStepDef {
   approvers: string[];            // 审批人列表
 }
 
+/** 审批流程类型 */
+export type ApprovalType = 'add' | 'borrow';  // 档案增加 / 借阅
+
 /** 审批流程定义 */
 export interface ApprovalFlow {
   id: string;
+  type: ApprovalType;             // 流程类型
   name: string;
   desc: string;
   categories: string[];           // 适用类目（类目名称）
@@ -41,6 +45,7 @@ export interface ApprovalStepResult {
 /** 审批实例 */
 export interface ApprovalInstance {
   id: string;
+  type: ApprovalType;             // 实例类型
   flowId: string;
   flowName: string;
   archiveCode: string;            // 档案号

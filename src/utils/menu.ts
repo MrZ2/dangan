@@ -18,13 +18,11 @@ export const MENUS: MenuItem[] = [
     {k:'approval-pending', l:'待我审批'}
   ]},
   {k:'archives',  icon:'📁', l:'档案管理', s:[
+    {k:'archives-pre',    l:'预归档文件'},
+    {k:'archives-create', l:'接收建档'},
+    {k:'archives-group',  l:'档案组卷'},
     {k:'archives-ledger', l:'档案台账'},
     {k:'archives-upload', l:'批量上传档案'}
-  ]},
-  {k:'receiving', icon:'📥', l:'档案接收', s:[
-    {k:'receiving-pre',    l:'预归档文件'},
-    {k:'receiving-create', l:'接收建档'},
-    {k:'receiving-group',  l:'档案组卷'}
   ]},
   {k:'warehouse', icon:'🏭', l:'库房管理', s:[
     {k:'warehouse-storage',    l:'案库管理'},
@@ -38,7 +36,6 @@ export const MENUS: MenuItem[] = [
     {k:'warehouse-access',     l:'人员出入库登记'}
   ]},
   {k:'borrowing', icon:'📖', l:'档案借阅', s:[
-    {k:'borrowing-pending',    l:'借阅待处置'},
     {k:'borrowing-apply',      l:'借阅申请'},
     {k:'borrowing-return',     l:'档案归还'},
   ]},

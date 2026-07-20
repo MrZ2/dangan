@@ -1,13 +1,13 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
-  Table, Button, Tag, Space, Drawer, Form, Input, Select, InputNumber,
+  Table, Button, Tag, Space, Drawer, Form, Input, Select,
   Radio, Switch, message, Popconfirm, Divider,
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { PlusOutlined, EditOutlined, DeleteOutlined, MinusCircleOutlined } from '@ant-design/icons';
 import { useApprovalStore } from '@/store/useApprovalStore';
 import { useConfigStore } from '@/store/useConfigStore';
-import type { ApprovalFlow, ApprovalStepDef } from '@/types/approval';
+import type { ApprovalFlow, ApprovalStepDef, ApprovalType } from '@/types/approval';
 import type { Category } from '@/types/config';
 
 const { Option } = Select;
@@ -22,10 +22,28 @@ const FlowSettings: React.FC = () => {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form] = Form.useForm();
   const [steps, setSteps] = useState<ApprovalStepDef[]>([]);
+  const [typeFilter, setTypeFilter] = useState<ApprovalType | ''>('');
 
   const approvers = ['张立', '李芳', '王强', '赵刚', '孙丽', '周明', '陈敏'];
 
+  const typeLabel: Record<string, { color: string; text: string }> = {
+    add: { color: 'green', text: '档案增加' },
+    borrow: { color: 'blue', text: '借阅审核' },
+  };
+
+  const filteredFlows = useMemo(() => {
+    if (!typeFilter) return flows;
+    return flows.filter(f => (f.type || 'borrow') === typeFilter);
+  }, [flows, typeFilter]);
+
   const columns: ColumnsType<ApprovalFlow> = [
+    {
+      title: '流程类型', dataIndex: 'type', width: 100,
+      render: (v: ApprovalType) => {
+        const t = typeLabel[v] || typeLabel.borrow;
+        return <Tag color={t.color}>{t.text}</Tag>;
+      },
+    },
     { title: '流程名称', dataIndex: 'name', width: 180 },
     { title: '描述', dataIndex: 'desc', width: 250, ellipsis: true },
     {
@@ -69,7 +87,7 @@ const FlowSettings: React.FC = () => {
           <Button type="link" size="small" icon={<EditOutlined />}
             onClick={() => {
               setEditingId(record.id);
-              form.setFieldsValue(record);
+              form.setFieldsValue({ ...record, type: record.type || 'borrow' });
               setSteps([...record.steps]);
               setDrawerOpen(true);
             }}>编辑</Button>
@@ -115,7 +133,7 @@ const FlowSettings: React.FC = () => {
         updateFlow(editingId, data);
         message.success('更新成功');
       } else {
-        const id = `FLOW-${String(flows.length + 1).padStart(3, '0')}`;
+        const id = `FLOW-${String(store.nextFlow).padStart(3, '0')}`;
         addFlow({
           ...data, id, status: '启用',
           creator: '管理员',
@@ -136,10 +154,18 @@ const FlowSettings: React.FC = () => {
             onClick={() => { setEditingId(null); form.resetFields(); setSteps([]); setDrawerOpen(true); }}>
             新建审批流程
           </Button>
+          <Select
+            allowClear placeholder="流程类型" style={{ width: 120 }}
+            value={typeFilter || undefined}
+            onChange={(v) => setTypeFilter(v || '')}
+          >
+            <Option value="add">档案增加</Option>
+            <Option value="borrow">借阅审核</Option>
+          </Select>
         </div>
       </div>
 
-      <Table columns={columns} dataSource={flows} rowKey="id" scroll={{ x: 'max-content' }}
+      <Table columns={columns} dataSource={filteredFlows} rowKey="id" scroll={{ x: 'max-content' }}
         pagination={{ pageSize: 10, showTotal: (t) => `共 ${t} 条` }} size="middle" />
 
       <Drawer
@@ -150,6 +176,12 @@ const FlowSettings: React.FC = () => {
       >
         <Form form={form} layout="vertical">
           <Form.Item name="name" label="流程名称" rules={[{ required: true }]}><Input /></Form.Item>
+          <Form.Item name="type" label="流程类型" rules={[{ required: true }]} initialValue="borrow">
+            <Radio.Group>
+              <Radio.Button value="add">档案增加</Radio.Button>
+              <Radio.Button value="borrow">借阅审核</Radio.Button>
+            </Radio.Group>
+          </Form.Item>
           <Form.Item name="desc" label="描述"><Input.TextArea rows={2} /></Form.Item>
           <Form.Item name="categories" label="适用类目" rules={[{ required: true }]}>
             <Select mode="multiple" placeholder="选择适用的一级类目">

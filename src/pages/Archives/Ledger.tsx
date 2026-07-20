@@ -1,21 +1,25 @@
 import React, { useState, useMemo } from 'react';
 import {
   Table, Button, Space, Tag, Input, Select, Drawer, Form,
-  Descriptions, Modal, Popconfirm, message, Tooltip, Dropdown, Checkbox,
-  Upload, Steps, Radio,
+  Descriptions, Popconfirm, message, Tooltip, Dropdown, Checkbox,
+  Upload, Steps, Radio, DatePicker, notification,
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import {
   PlusOutlined, SearchOutlined, ExportOutlined, ImportOutlined,
   SettingOutlined, EyeOutlined, EditOutlined, DeleteOutlined,
-  BookOutlined, DownloadOutlined, UploadOutlined, InboxOutlined,
+  BookOutlined, DownloadOutlined, InboxOutlined,
 } from '@ant-design/icons';
 import { useArchiveStore } from '@/store/useArchiveStore';
+import { useApprovalStore } from '@/store/useApprovalStore';
 import { useConfigStore } from '@/store/useConfigStore';
+import { useWarehouseStore } from '@/store/useWarehouseStore';
 import type { ArchiveLedger } from '@/types/archive';
 import type { Category } from '@/types/config';
 import { LEDGER_COLS } from '@/mock/data/ledger';
 import * as XLSX from 'xlsx';
+import { exportToExcel, exportToExcelMultiSheet, downloadTemplate as downloadTemplateXlsx } from '@/utils/exportUtils';
+import dayjs from 'dayjs';
 
 const { Option } = Select;
 
@@ -29,8 +33,10 @@ const secLevelColors: Record<string, string> = {
 
 const LedgerPage: React.FC = () => {
   const store = useArchiveStore();
-  const { ledger, addLedgerItem, updateLedgerItem, deleteLedgerItem, getNextSn, getNextCode } = store;
+  const { ledger, addLedgerItem, updateLedgerItem, deleteLedgerItem, getNextSn, getNextCode, addBorrowApply } = store;
+  const approvalStore = useApprovalStore();
   const configStore = useConfigStore();
+  const warehouseStore = useWarehouseStore();
   const categories = configStore.categories as Category[];
 
   // Build cat1 options (level 1) and cat1→cat2 map
@@ -59,9 +65,10 @@ const LedgerPage: React.FC = () => {
   const [importStep, setImportStep] = useState(0);
   const [importMode, setImportMode] = useState<'add' | 'update'>('add');
   const [importData, setImportData] = useState<any[]>([]);
-  const [importFile, setImportFile] = useState<File | null>(null);
+  const [, setImportFile] = useState<File | null>(null);
   const [form] = Form.useForm();
   const watchedCat1 = Form.useWatch('cat1', form);
+  const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
 
   // Filter data
   const filteredData = useMemo(() => {
@@ -80,22 +87,22 @@ const LedgerPage: React.FC = () => {
     const colMap: Record<string, any> = {
       sn: { title: '流水号', dataIndex: 'sn', width: 130, ellipsis: true },
       code: { title: '档案号', dataIndex: 'code', width: 120, ellipsis: true },
-      year: { title: '年度', dataIndex: 'year', width: 70 },
+      year: { title: '年度', dataIndex: 'year', width: 70, sorter: (a: any, b: any) => Number(a.year) - Number(b.year) },
       title: { title: '文件标题', dataIndex: 'title', width: 220, ellipsis: true },
       secLv: {
         title: '保密等级', dataIndex: 'secLv', width: 90,
         render: (v: string) => <Tag color={secLevelColors[v] || 'default'}>{v}</Tag>,
       },
-      copies: { title: '份数', dataIndex: 'copies', width: 60, align: 'center' as const },
+      copies: { title: '份数', dataIndex: 'copies', width: 60, align: 'center' as const, sorter: (a: any, b: any) => a.copies - b.copies },
       cat1: { title: '一级类目', dataIndex: 'cat1', width: 90, ellipsis: true },
       cat2: { title: '二级类目', dataIndex: 'cat2', width: 100, ellipsis: true },
       respPerson: { title: '责任人', dataIndex: 'respPerson', width: 80 },
       respDept: { title: '责任部门', dataIndex: 'respDept', width: 110, ellipsis: true },
       transferPerson: { title: '移交人', dataIndex: 'transferPerson', width: 80 },
       transferDept: { title: '移交部门', dataIndex: 'transferDept', width: 110, ellipsis: true },
-      fileDate: { title: '文件日期', dataIndex: 'fileDate', width: 100 },
-      receiveDate: { title: '接收日期', dataIndex: 'receiveDate', width: 100 },
-      pages: { title: '页数', dataIndex: 'pages', width: 60, align: 'right' as const },
+      fileDate: { title: '文件日期', dataIndex: 'fileDate', width: 100, sorter: (a: any, b: any) => (a.fileDate || '').localeCompare(b.fileDate || '') },
+      receiveDate: { title: '接收日期', dataIndex: 'receiveDate', width: 100, sorter: (a: any, b: any) => (a.receiveDate || '').localeCompare(b.receiveDate || '') },
+      pages: { title: '页数', dataIndex: 'pages', width: 60, align: 'right' as const, sorter: (a: any, b: any) => a.pages - b.pages },
       summary: { title: '摘要', dataIndex: 'summary', width: 160, ellipsis: true },
       borrowStatus: {
         title: '借阅状态', dataIndex: 'borrowStatus', width: 90,
@@ -107,7 +114,7 @@ const LedgerPage: React.FC = () => {
       checkResult: { title: '检查结果', dataIndex: 'checkResult', width: 90 },
       checkTime: { title: '检查时间', dataIndex: 'checkTime', width: 100 },
       submitter: { title: '提交人', dataIndex: 'submitter', width: 80 },
-      submitTime: { title: '提交时间', dataIndex: 'submitTime', width: 150 },
+      submitTime: { title: '提交时间', dataIndex: 'submitTime', width: 150, sorter: (a: any, b: any) => (a.submitTime || '').localeCompare(b.submitTime || '') },
     };
 
     const visible: any[] = visibleCols.map((key) => colMap[key]).filter(Boolean);
@@ -125,14 +132,43 @@ const LedgerPage: React.FC = () => {
             详情
           </Button>
           <Button type="link" size="small" icon={<EditOutlined />}
-            onClick={() => { setEditingItem(record); form.setFieldsValue(record); setDrawerOpen(true); }}>
+            onClick={() => {
+              setEditingItem(record);
+              const vals = { ...record } as any;
+              ['fileDate', 'receiveDate'].forEach((k) => {
+                if (vals[k]) vals[k] = dayjs(vals[k]);
+              });
+              form.setFieldsValue(vals);
+              setDrawerOpen(true);
+            }}>
             编辑
           </Button>
           <Button type="link" size="small" icon={<BookOutlined />}
             onClick={() => { setBorrowItem(record); setBorrowDrawerOpen(true); }}>
             借阅
           </Button>
-          <Popconfirm title="确定删除此档案?" onConfirm={() => { deleteLedgerItem(record.sn); message.success('删除成功'); }}>
+          <Popconfirm title="确定删除此档案?" onConfirm={() => {
+            const backup = { ...record };
+            deleteLedgerItem(record.sn);
+            notification.info({
+              message: '\u5df2\u5220\u9664\u6863\u6848',
+              description: `${record.title} (${record.code})`,
+              duration: 5,
+              btn: (
+                <Button
+                  type="link"
+                  size="small"
+                  onClick={() => {
+                    addLedgerItem(backup);
+                    notification.destroy();
+                    message.success('\u5df2\u64a4\u9500\u5220\u9664');
+                  }}
+                >
+                  \u64a4\u9500
+                </Button>
+              ),
+            });
+          }}>
             <Button type="link" size="small" danger icon={<DeleteOutlined />}>删除</Button>
           </Popconfirm>
         </Space>
@@ -144,8 +180,13 @@ const LedgerPage: React.FC = () => {
 
   const handleSave = () => {
     form.validateFields().then((values) => {
+      const processed = { ...values };
+      // Convert dayjs date fields to strings
+      ['fileDate', 'receiveDate'].forEach((key) => {
+        if (processed[key]) processed[key] = dayjs(processed[key]).format('YYYY-MM-DD');
+      });
       if (editingItem) {
-        updateLedgerItem(editingItem.sn, values);
+        updateLedgerItem(editingItem.sn, processed);
         message.success('更新成功');
       } else {
         const newItem: ArchiveLedger = {
@@ -161,10 +202,35 @@ const LedgerPage: React.FC = () => {
           destroyTime: '-',
           checkResult: '合格',
           checkTime: new Date().toLocaleDateString('zh-CN'),
+          approvalStatus: '待审批',
           files: [],
         };
+        // Check for 'add' type approval flow
+        try {
+          const cat = newItem.cat1 || '';
+          const flow = cat ? approvalStore.flows?.find(f => f.type === 'add' && f.status === '启用' && (f.categories.includes(cat) || f.categories.length === 0)) : null;
+          if (flow) {
+            const apSn = `AP-${String(approvalStore.nextAp).padStart(3, '0')}`;
+            const inst = {
+              id: apSn, type: 'add' as const, flowId: flow.id, flowName: flow.name,
+              archiveCode: newItem.code, archiveTitle: newItem.title,
+              category: cat, applicant: '管理员',
+              applyDate: new Date().toLocaleDateString('zh-CN'), currentLevel: 1,
+              steps: flow.steps.map(s => ({
+                level: s.level, name: s.name, mode: s.mode, approvers: [...s.approvers],
+                results: [], status: 'pending' as const,
+              })),
+              status: 'pending' as const, cc: [...(flow.cc || [])], ccRead: [], finishTime: '',
+            };
+            approvalStore.addInstance(inst);
+newItem.approvalStatus = '审批中';
+            newItem.approvalId = apSn;
+          } else {
+            newItem.approvalStatus = '已通过';
+          }
+        } catch (_e) { newItem.approvalStatus = '已通过'; }
         addLedgerItem(newItem);
-        message.success('添加成功');
+        message.success('\u6dfb\u52a0\u6210\u529f');
       }
       setDrawerOpen(false);
       form.resetFields();
@@ -209,32 +275,45 @@ const LedgerPage: React.FC = () => {
   const doImport = () => {
     if (importData.length === 0) { message.warning('无数据可导入'); return; }
     let count = 0;
+    let skipped = 0;
+    let failed = 0;
     if (importMode === 'add') {
+      const existingCodes = new Set(ledger.map(l => l.code));
       importData.forEach((row: any) => {
-        const sn = getNextSn();
-        const code = row['档案号'] || getNextCode();
-        addLedgerItem({
-          sn, code,
-          title: row['文件标题'] || '', year: String(row['年度'] || '2025'),
-          secLv: row['保密等级'] || '内部', copies: parseInt(row['份数']) || 1,
-          cat1: row['一级类目'] || '', cat2: row['二级类目'] || '',
-          respPerson: row['责任人'] || '', respDept: row['责任部门'] || '',
-          transferPerson: row['移交人'] || '', transferDept: row['移交部门'] || '',
-          fileDate: row['文件日期'] || '', receiveDate: row['接收日期'] || '',
-          pages: parseInt(row['页数']) || 0, summary: row['档案摘要'] || '',
-          fondsNo: '', fondsName: row['所属全宗'] || '',
-          whName: row['所在库房'] || '', whNo: '', caseNo: '', caseName: '', seqNo: '',
-          borrowStatus: '在库', borrower: '-', preserveStatus: '正常', destroyTime: '-',
-          checkResult: '合格', checkTime: new Date().toLocaleDateString('zh-CN'),
-          submitter: '管理员', submitTime: new Date().toLocaleString('zh-CN'),
-          updateTime: new Date().toLocaleString('zh-CN'), files: [],
-        } as ArchiveLedger);
-        count++;
+        const rowCode = row['档案号'];
+        if (rowCode && existingCodes.has(rowCode)) {
+          skipped++;
+          return;
+        }
+        try {
+          const sn = getNextSn();
+          const code = rowCode || getNextCode();
+          addLedgerItem({
+            sn, code,
+            title: row['文件标题'] || '', year: String(row['年度'] || '2025'),
+            secLv: row['保密等级'] || '内部', copies: parseInt(row['份数']) || 1,
+            cat1: row['一级类目'] || '', cat2: row['二级类目'] || '',
+            respPerson: row['责任人'] || '', respDept: row['责任部门'] || '',
+            transferPerson: row['移交人'] || '', transferDept: row['移交部门'] || '',
+            fileDate: row['文件日期'] || '', receiveDate: row['接收日期'] || '',
+            pages: parseInt(row['页数']) || 0, summary: row['档案摘要'] || '',
+            fondsNo: '', fondsName: row['所属全宗'] || '',
+            whName: row['所在库房'] || '', whNo: '', caseNo: '', caseName: '', seqNo: '',
+            borrowStatus: '在库', borrower: '-', preserveStatus: '正常', destroyTime: '-',
+            checkResult: '合格', checkTime: new Date().toLocaleDateString('zh-CN'),
+            submitter: '管理员', submitTime: new Date().toLocaleString('zh-CN'),
+            updateTime: new Date().toLocaleString('zh-CN'), files: [],
+          } as ArchiveLedger);
+          existingCodes.add(code);
+          count++;
+        } catch (_e) {
+          failed++;
+        }
       });
     } else {
       importData.forEach((row: any) => {
         const code = row['档案号'];
-        if (!code) return;
+        if (!code) { failed++; return; }
         const existing = ledger.find(l => l.code === code);
         if (existing) {
           updateLedgerItem(existing.sn, {
@@ -249,16 +328,54 @@ const LedgerPage: React.FC = () => {
             summary: row['档案摘要'] || existing.summary,
           });
           count++;
+        } else {
+          skipped++;
         }
       });
     }
-    message.success(`成功导入 ${count} 条记录`);
+    message.success(`导入完成：成功 ${count} 条${skipped > 0 ? `，跳过 ${skipped} 条` : ''}${failed > 0 ? `，失败 ${failed} 条` : ''}`);
     setShowImportDrawer(false);
     setImportData([]);
     setImportFile(null);
   };
 
-  const importColumns = templateHeaders.map(h => ({ title: h, dataIndex: h, width: 100, ellipsis: true }));
+  const handleBatchDelete = () => {
+    if (selectedRowKeys.length === 0) { message.warning('\u8bf7\u5148\u9009\u62e9\u8981\u64cd\u4f5c\u7684\u8bb0\u5f55'); return; }
+    let count = 0;
+    selectedRowKeys.forEach((key) => { deleteLedgerItem(String(key)); count++; });
+    message.success(`\u5df2\u5220\u9664 ${count} \u6761\u8bb0\u5f55`);
+    setSelectedRowKeys([]);
+  };
+
+  const handleBatchExport = () => {
+    if (selectedRowKeys.length === 0) { message.warning('\u8bf7\u5148\u9009\u62e9\u8981\u5bfc\u51fa\u7684\u8bb0\u5f55'); return; }
+    const selectedData = filteredData.filter((item) => selectedRowKeys.includes(item.sn));
+    const exportCols = LEDGER_COLS.filter(c => visibleCols.includes(c.key)).map(c => ({ title: c.label, dataIndex: c.key }));
+    exportToExcel(selectedData as any, exportCols, '\u6863\u6848\u53f0\u8d26_\u6279\u91cf_' + new Date().toISOString().slice(0,10));
+    message.success(`\u5df2\u5bfc\u51fa ${selectedData.length} \u6761\u8bb0\u5f55`);
+  };
+
+  const handleExport = () => {
+    if (filteredData.length === 0) { message.warning('\u65e0\u6570\u636e\u53ef\u5bfc\u51fa'); return; }
+    const exportCols = LEDGER_COLS.filter(c => visibleCols.includes(c.key)).map(c => ({ title: c.label, dataIndex: c.key }));
+    exportToExcel(filteredData as any, exportCols, '\u6863\u6848\u53f0\u8d26_' + new Date().toISOString().slice(0,10));
+    message.success('\u5bfc\u51fa\u6210\u529f');
+  };
+
+  const handleExportGrouped = () => {
+    if (filteredData.length === 0) { message.warning('\u65e0\u6570\u636e\u53ef\u5bfc\u51fa'); return; }
+    const exportCols = LEDGER_COLS.filter(c => visibleCols.includes(c.key)).map(c => ({ title: c.label, dataIndex: c.key }));
+    exportToExcelMultiSheet(filteredData as any, exportCols, 'cat1', '\u6863\u6848\u53f0\u8d26_\u6309\u7c7b\u76ee_' + new Date().toISOString().slice(0,10));
+    message.success('\u5df2\u6309\u7c7b\u76ee\u5206\u7ec4\u5bfc\u51fa');
+  };
+
+  const handleDownloadTemplate = () => {
+    const headers = templateHeaders;
+    const sample = ['\u6863\u6848\u53f7', '\u793a\u4f8b\u6587\u4ef6\u6807\u9898', '2025', '\u5185\u90e8', '\u6587\u4e66\u6863\u6848', '\u884c\u653f\u7ba1\u7406\u7c7b', '\u5f20\u7acb', '\u603b\u7ecf\u7406\u529e\u516c\u5ba4', '\u738b\u82b3', '\u603b\u7ecf\u7406\u529e\u516c\u5ba4', '2025-07-01', '2025-07-05', '100', '\u8fd9\u662f\u793a\u4f8b\u6458\u8981', 'XX\u96c6\u56e2\u5168\u5b97', '\u4e3b\u6863\u6848\u5e93\u623f'];
+    downloadTemplateXlsx(headers, sample, '\u6863\u6848\u5bfc\u5165\u6a21\u677f');
+  };
+
+const importColumns = templateHeaders.map(h => ({ title: h, dataIndex: h, width: 100, ellipsis: true }));
 
   return (
     <div>
@@ -269,7 +386,23 @@ const LedgerPage: React.FC = () => {
             新建档案
           </Button>
           <Button icon={<ImportOutlined />} onClick={() => { setImportStep(0); setImportMode('add'); setImportData([]); setImportFile(null); setShowImportDrawer(true); }}>导入</Button>
-          <Button icon={<ExportOutlined />}>导出</Button>
+          <Button icon={<ExportOutlined />} onClick={handleExport}>导出</Button>
+          <Dropdown menu={{
+            items: [
+              { key: 'grouped', label: '\u6309\u7c7b\u76ee\u5206\u7ec4\u5bfc\u51fa(\u591aSheet)', onClick: handleExportGrouped },
+              { key: 'template', label: '\u4e0b\u8f7d\u5bfc\u5165\u6a21\u677f', onClick: handleDownloadTemplate },
+            ],
+          }}>
+            <Button>{'\u66f4\u591a'} {'▾'}</Button>
+          </Dropdown>
+          {selectedRowKeys.length > 0 && (
+            <Space>
+              <Popconfirm title={`确定删除选中的 ${selectedRowKeys.length} 条记录？`} onConfirm={handleBatchDelete}>
+                <Button danger icon={<DeleteOutlined />}>批量删除({selectedRowKeys.length})</Button>
+              </Popconfirm>
+              <Button icon={<ExportOutlined />} onClick={handleBatchExport}>导出选中({selectedRowKeys.length})</Button>
+            </Space>
+          )}
         </div>
         <div className="toolbar-right">
           <Input
@@ -373,6 +506,10 @@ const LedgerPage: React.FC = () => {
         dataSource={filteredData}
         rowKey="sn"
         scroll={{ x: 'max-content' }}
+        rowSelection={{
+          selectedRowKeys,
+          onChange: (keys) => setSelectedRowKeys(keys),
+        }}
         pagination={{
           defaultPageSize: 10,
           showSizeChanger: true,
@@ -393,7 +530,14 @@ const LedgerPage: React.FC = () => {
             <Form.Item name="title" label="文件标题" rules={[{ required: true }]}>
               <Input />
             </Form.Item>
-            <Form.Item name="year" label="年度" rules={[{ required: true }]}>
+            <Form.Item name="year" label="年度" rules={[{ required: true }, ({ getFieldValue }) => ({
+              validator(_, value) {
+                const fileDate = getFieldValue('fileDate');
+                if (!value || !fileDate) return Promise.resolve();
+                if (String(value) === String(fileDate.year?.() ?? fileDate.getFullYear?.() ?? '')) return Promise.resolve();
+                return Promise.reject(new Error('年度需与文件日期年份一致'));
+              },
+            })]}>
               <Input />
             </Form.Item>
             <Form.Item name="secLv" label="保密等级" rules={[{ required: true }]}>
@@ -403,7 +547,7 @@ const LedgerPage: React.FC = () => {
                 ))}
               </Select>
             </Form.Item>
-            <Form.Item name="copies" label="实体份数">
+            <Form.Item name="copies" label="实体份数" rules={[{ type: 'number', min: 1, message: '份数必须>=1', transform: (v: string) => Number(v) }]}>
               <Input type="number" />
             </Form.Item>
             <Form.Item name="cat1" label="一级类目" rules={[{ required: true }]}>
@@ -435,20 +579,40 @@ const LedgerPage: React.FC = () => {
             <Form.Item name="transferDept" label="移交部门">
               <Input />
             </Form.Item>
-            <Form.Item name="fileDate" label="文件日期">
-              <Input placeholder="YYYY-MM-DD" />
+            <Form.Item name="fileDate" label="文件日期" dependencies={['receiveDate']}
+              rules={[({ getFieldValue }) => ({
+                validator(_, value) {
+                  const receiveDate = getFieldValue('receiveDate');
+                  if (!value || !receiveDate) return Promise.resolve();
+                  if (value.isBefore(receiveDate) || value.isSame(receiveDate, 'day')) return Promise.resolve();
+                  return Promise.reject(new Error('文件日期不能晚于接收日期'));
+                },
+              })]}>
+              <DatePicker style={{ width: '100%' }} placeholder="YYYY-MM-DD" />
             </Form.Item>
-            <Form.Item name="receiveDate" label="接收日期">
-              <Input placeholder="YYYY-MM-DD" />
+            <Form.Item name="receiveDate" label="接收日期" dependencies={['fileDate']}
+              rules={[({ getFieldValue }) => ({
+                validator(_, value) {
+                  const fileDate = getFieldValue('fileDate');
+                  if (!value || !fileDate) return Promise.resolve();
+                  if (value.isAfter(fileDate) || value.isSame(fileDate, 'day')) return Promise.resolve();
+                  return Promise.reject(new Error('接收日期不能早于文件日期'));
+                },
+              })]}>
+              <DatePicker style={{ width: '100%' }} placeholder="YYYY-MM-DD" />
             </Form.Item>
-            <Form.Item name="pages" label="页数">
+            <Form.Item name="pages" label="页数" rules={[{ type: 'number', min: 0, message: '页数不能为负数', transform: (v: string) => Number(v) }]}>
               <Input type="number" />
             </Form.Item>
             <Form.Item name="fondsName" label="所属全宗">
-              <Input />
+              <Select placeholder="\u8bf7\u9009\u62e9\u5168\u5b97" allowClear showSearch
+                optionFilterProp="label"
+                options={configStore.fonds.map(f => ({ label: f.name, value: f.name }))} />
             </Form.Item>
             <Form.Item name="whName" label="所在库房">
-              <Input />
+              <Select placeholder="\u8bf7\u9009\u62e9\u5e93\u623f" allowClear showSearch
+                optionFilterProp="label"
+                options={warehouseStore.warehouses.map(w => ({ label: w.name, value: w.name }))} />
             </Form.Item>
           </div>
           <Form.Item name="summary" label="档案摘要">
@@ -540,19 +704,41 @@ const LedgerPage: React.FC = () => {
               </Descriptions.Item>
             </Descriptions>
             <Form layout="vertical">
-              <Form.Item label="借阅人" required><Input placeholder="请输入借阅人姓名" /></Form.Item>
+              <Form.Item label="借阅人" required>
+                <Input id="borrow-person" placeholder="请输入借阅人姓名" />
+              </Form.Item>
               <Form.Item label="借阅类型" required>
-                <Select defaultValue="内部借阅">
+                <Select id="borrow-type" defaultValue="内部借阅">
                   <Option value="内部借阅">内部借阅</Option>
                   <Option value="外部借阅">外部借阅</Option>
                 </Select>
               </Form.Item>
-              <Form.Item label="预计归还日期" required><Input placeholder="YYYY-MM-DD" /></Form.Item>
-              <Form.Item label="借阅原因"><Input.TextArea rows={2} /></Form.Item>
+              <Form.Item label="预计归还日期" required>
+                <Input id="borrow-return-date" placeholder="YYYY-MM-DD" />
+              </Form.Item>
+              <Form.Item label="借阅原因">
+                <Input.TextArea id="borrow-reason" rows={2} />
+              </Form.Item>
             </Form>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 24, paddingTop: 16, borderTop: '1px solid #f0f0f0' }}>
               <Button onClick={() => { setBorrowDrawerOpen(false); setBorrowItem(null); }}>取消</Button>
-              <Button type="primary" onClick={() => { message.success('借阅申请已提交'); setBorrowDrawerOpen(false); setBorrowItem(null); }}>
+              <Button type="primary" onClick={() => {
+                const person = (document.getElementById('borrow-person') as HTMLInputElement)?.value;
+                const btype = (document.getElementById('borrow-type') as HTMLSelectElement)?.value || '内部借阅';
+                const returnDate = (document.getElementById('borrow-return-date') as HTMLInputElement)?.value;
+                if (!person || !returnDate) { message.warning('请填写借阅人和归还日期'); return; }
+                const borrowSn = `JY-${new Date().getFullYear()}-${String(Date.now()).slice(-4)}`;
+                addBorrowApply({
+                  sn: borrowSn, flowStatus: '审批中', borrower: person,
+                  applyDate: new Date().toLocaleDateString('zh-CN'),
+                  returnDate, type: btype,
+                  ano: borrowItem.code, title: borrowItem.title, secLv: borrowItem.secLv,
+                });
+                updateLedgerItem(borrowItem.sn, { borrowStatus: '借出', borrower: person });
+                message.success('借阅申请已提交，等待审批');
+                setBorrowDrawerOpen(false);
+                setBorrowItem(null);
+              }}>
                 提交申请
               </Button>
             </div>

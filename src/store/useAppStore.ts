@@ -1,16 +1,34 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
+export interface CurrentUser {
+  username: string;
+  realName: string;
+  role: string;
+  roleCode: string;
+  permissions: string[];
+}
+
 interface AppState {
   collapsed: boolean;
   openKeys: string[];
   main: string;
   sub: string;
+  currentUser: CurrentUser;
   toggleCollapsed: () => void;
   setOpenKeys: (keys: string[]) => void;
   toggleOpenKey: (key: string) => void;
   navigateTo: (main: string, sub?: string) => void;
+  switchUser: (user: CurrentUser) => void;
 }
+
+const DEFAULT_ADMIN: CurrentUser = {
+  username: 'admin',
+  realName: '\u7ba1\u7406\u5458',
+  role: '\u7cfb\u7edf\u7ba1\u7406\u5458',
+  roleCode: 'ROLE_ADMIN',
+  permissions: ['*'],
+};
 
 export const useAppStore = create<AppState>()(
   persist(
@@ -19,6 +37,7 @@ export const useAppStore = create<AppState>()(
       openKeys: [],
       main: 'dashboard',
       sub: '',
+      currentUser: DEFAULT_ADMIN,
 
       toggleCollapsed: () => set((s) => ({ collapsed: !s.collapsed })),
 
@@ -40,6 +59,8 @@ export const useAppStore = create<AppState>()(
           : [...state.openKeys, main];
         set({ main, sub: sub || '', openKeys: newOpenKeys });
       },
+
+      switchUser: (user) => set({ currentUser: user }),
     }),
     {
       name: 'app-state',
@@ -48,6 +69,7 @@ export const useAppStore = create<AppState>()(
         openKeys: state.openKeys,
         main: state.main,
         sub: state.sub,
+        currentUser: state.currentUser,
       }),
     }
   )

@@ -1,10 +1,9 @@
-import React, { useState } from 'react';
-import { Table, Button, Tag, Space, Drawer, Form, Input, Select, InputNumber, DatePicker, Descriptions, message, Popconfirm } from 'antd';
+import React, { useState, useMemo } from 'react';
+import { Table, Button, Tag, Space, Drawer, Form, Input, Select, InputNumber, DatePicker, Descriptions, message, Popconfirm, Card, Row, Col, Statistic } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { PlusOutlined, EditOutlined, DeleteOutlined, EyeOutlined } from '@ant-design/icons';
+import { PlusOutlined, EditOutlined, DeleteOutlined, EyeOutlined, DashboardOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { useWarehouseStore } from '@/store/useWarehouseStore';
-import type { InboundOrder, OutboundOrder, ShelvingOrder, UnshelvingOrder, CompactShelf, TempHumidity, AccessLog } from '@/types/warehouse';
 
 const { Option } = Select;
 
@@ -19,6 +18,12 @@ const WarehouseList: React.FC<Props> = ({ type, title }) => {
   const [detailOpen, setDetailOpen] = useState(false);
   const [detailItem, setDetailItem] = useState<any>(null);
   const [form] = Form.useForm();
+
+  // Temp/Humidity threshold constants
+  const TEMP_MIN = 14;
+  const TEMP_MAX = 24;
+  const HUM_MIN = 45;
+  const HUM_MAX = 60;
 
   const getConfig = () => {
     switch (type) {
@@ -79,6 +84,23 @@ const WarehouseList: React.FC<Props> = ({ type, title }) => {
 
   const config = getConfig()!;
 
+  // Temp/humidity statistics (only for temp type)
+  const tempStats = useMemo(() => {
+    if (type !== 'temp' || !config.data || config.data.length === 0) return null;
+    const temps = config.data.map((d: any) => d.temp).filter(Boolean);
+    const hums = config.data.map((d: any) => d.hum).filter(Boolean);
+    const avgTemp = temps.length > 0 ? (temps.reduce((a: number, b: number) => a + b, 0) / temps.length).toFixed(1) : '-';
+    const avgHum = hums.length > 0 ? (hums.reduce((a: number, b: number) => a + b, 0) / hums.length).toFixed(1) : '-';
+    const maxTemp = temps.length > 0 ? Math.max(...temps) : 0;
+    const minTemp = temps.length > 0 ? Math.min(...temps) : 0;
+    const maxHum = hums.length > 0 ? Math.max(...hums) : 0;
+    const minHum = hums.length > 0 ? Math.min(...hums) : 0;
+    const abnormalCount = config.data.filter((d: any) =>
+      d.temp < TEMP_MIN || d.temp > TEMP_MAX || d.hum < HUM_MIN || d.hum > HUM_MAX
+    ).length;
+    return { avgTemp, avgHum, maxTemp, minTemp, maxHum, minHum, abnormalCount, total: config.data.length };
+  }, [type, config.data]);
+
   const columnsWithActions: ColumnsType<any> = [
     ...config.columns,
     {
@@ -129,17 +151,98 @@ const WarehouseList: React.FC<Props> = ({ type, title }) => {
     });
   };
 
+  // For temp type, add threshold coloring to columns
+  const finalColumns: ColumnsType<any> = useMemo(() => {
+    if (type !== 'temp') return columnsWithActions;
+    return columnsWithActions.map((col: any) => {
+      if (col.dataIndex === 'temp') {
+        return {
+          ...col,
+          render: (v: number) => {
+            if (v < TEMP_MIN || v > TEMP_MAX) {
+              return <Tag color="red" icon={<DashboardOutlined />}>{v}{'\u2103'} {'\u8d85\u6807'}</Tag>;
+            }
+            return <Tag color="green">{v}{'\u2103'}</Tag>;
+          },
+        };
+      }
+      if (col.dataIndex === 'hum') {
+        return {
+          ...col,
+          render: (v: number) => {
+            if (v < HUM_MIN || v > HUM_MAX) {
+              return <Tag color="red" icon={<DashboardOutlined />}>{v}% {'\u8d85\u6807'}</Tag>;
+            }
+            return <Tag color="green">{v}%</Tag>;
+          },
+        };
+      }
+      return col;
+    });
+  }, [type, columnsWithActions]);
+
   return (
     <div>
       <h2 className="page-title">{title}</h2>
+
+      {/* Temp/Humidity dashboard cards */}
+      {type === 'temp' && tempStats && (
+        <Row gutter={16} style={{ marginBottom: 16 }}>
+          <Col span={4}>
+            <Card size="small">
+              <Statistic title={'\u5e73\u5747\u6e29\u5ea6'} value={tempStats.avgTemp} suffix={'\u2103'}
+                valueStyle={{ color: '#1677ff' }} />
+            </Card>
+          </Col>
+          <Col span={4}>
+            <Card size="small">
+              <Statistic title={'\u5e73\u5747\u6e7f\u5ea6'} value={tempStats.avgHum} suffix="%"
+                valueStyle={{ color: '#13c2c2' }} />
+            </Card>
+          </Col>
+          <Col span={4}>
+            <Card size="small">
+              <Statistic title={'\u6e29\u5ea6\u8303\u56f4'} value={`${tempStats.minTemp}~${tempStats.maxTemp}`}
+                suffix={'\u2103'} valueStyle={{ fontSize: 18 }} />
+            </Card>
+          </Col>
+          <Col span={4}>
+            <Card size="small">
+              <Statistic title={'\u6e7f\u5ea6\u8303\u56f4'} value={`${tempStats.minHum}~${tempStats.maxHum}`}
+                suffix="%" valueStyle={{ fontSize: 18 }} />
+            </Card>
+          </Col>
+          <Col span={4}>
+            <Card size="small">
+              <Statistic title={'\u5f02\u5e38\u8bb0\u5f55'} value={tempStats.abnormalCount}
+                suffix={`/ ${tempStats.total}`}
+                valueStyle={{ color: tempStats.abnormalCount > 0 ? '#ff4d4f' : '#52c41a' }} />
+            </Card>
+          </Col>
+          <Col span={4}>
+            <Card size="small">
+              <div style={{ fontSize: 13, color: '#8c8c8c', marginBottom: 4 }}>{'\u6b63\u5e38\u8303\u56f4'}</div>
+              <div style={{ fontSize: 12 }}>{`\u6e29\u5ea6: ${TEMP_MIN}~${TEMP_MAX}\u2103`}</div>
+              <div style={{ fontSize: 12 }}>{`\u6e7f\u5ea6: ${HUM_MIN}~${HUM_MAX}%`}</div>
+            </Card>
+          </Col>
+        </Row>
+      )}
       <div className="toolbar">
         <div className="toolbar-left">
           <Button type="primary" icon={<PlusOutlined />}
             onClick={()=>{ setEditingIdx(null); form.resetFields(); setDrawerOpen(true); }}>新建</Button>
         </div>
       </div>
-      <Table key={type} columns={columnsWithActions} dataSource={config.data} rowKey={config.rowKey}
-        scroll={{ x:'max-content' }} pagination={{ pageSize:10, showTotal:(t)=>`共 ${t} 条` }} size="middle" />
+      <Table key={type} columns={finalColumns} dataSource={config.data} rowKey={config.rowKey}
+        scroll={{ x:'max-content' }} pagination={{ pageSize:10, showTotal:(t)=>`\u5171 ${t} \u6761` }} size="middle"
+        rowClassName={type === 'temp' ? (record: any) => {
+          if (record.temp < TEMP_MIN || record.temp > TEMP_MAX || record.hum < HUM_MIN || record.hum > HUM_MAX) {
+            return 'ant-table-row-warning';
+          }
+          return '';
+        } : undefined}
+      />
 
       <Drawer title={editingIdx !== null ? '编辑' : '新建'} open={drawerOpen}
         onClose={()=>{ setDrawerOpen(false); form.resetFields(); setEditingIdx(null); }} width={550}>

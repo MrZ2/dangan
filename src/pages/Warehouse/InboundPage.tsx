@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { Table, Button, Space, Drawer, Form, Input, Select, DatePicker, Descriptions, message, Popconfirm } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { PlusOutlined, EyeOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
+import { PlusOutlined, EyeOutlined, EditOutlined, DeleteOutlined, PrinterOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { useWarehouseStore } from '@/store/useWarehouseStore';
+import { printContent, DocInfoTable } from '@/utils/printUtils';
 import type { InboundOrder } from '@/types/warehouse';
 
 const { Option } = Select;
@@ -40,6 +41,7 @@ const InboundPage: React.FC = () => {
               form.setFieldsValue(vals);
               setDrawerOpen(true);
             }}>编辑</Button>
+          <Button type="link" size="small" icon={<PrinterOutlined />} onClick={() => handlePrint(record)}>打印</Button>
           <Popconfirm title="确定删除?" onConfirm={() => { deleteInboundOrder(index); message.success('删除成功'); }}>
             <Button type="link" size="small" danger icon={<DeleteOutlined />}>删除</Button>
           </Popconfirm>
@@ -47,6 +49,20 @@ const InboundPage: React.FC = () => {
       ),
     },
   ];
+
+  const handlePrint = (record: InboundOrder) => {
+    printContent(
+      <DocInfoTable title="入库单" items={[
+        { label: '入库单号', value: record.code },
+        { label: '入库案库', value: record.wh || '' },
+        { label: '入库日期', value: record.date || '' },
+        { label: '入库人', value: record.operator || '' },
+        { label: '入库说明', value: record.reason || '' },
+        { label: '入库明细', value: record.boxes?.join('、') || '' },
+      ]} />,
+      '入库单_' + record.code
+    );
+  };
 
   const handleSave = () => {
     form.validateFields().then((values: any) => {
@@ -56,7 +72,7 @@ const InboundPage: React.FC = () => {
         updateInboundOrder(editingIndex, vals);
         message.success('更新成功');
       } else {
-        const code = `RK-2025-${String(inboundOrders.length + 1).padStart(4, '0')}`;
+        const code = `RK-2025-${String(store.nextRk).padStart(4, '0')}`;
         addInboundOrder({ ...vals, code });
         message.success('添加成功');
       }

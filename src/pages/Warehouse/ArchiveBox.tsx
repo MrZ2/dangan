@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Table, Button, Tag, Space, Drawer, Form, Input, Select, DatePicker, Descriptions, message, Popconfirm } from 'antd';
+import { Table, Button, Space, Drawer, Form, Input, Select, DatePicker, Descriptions, message, Popconfirm } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { PlusOutlined, EyeOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
@@ -75,7 +75,7 @@ const ArchiveBoxPage: React.FC = () => {
         updateArchiveBox(editingIndex, vals);
         message.success('更新成功');
       } else {
-        const sn = `DH-2025-${String(archiveBoxes.length + 1).padStart(3, '0')}`;
+        const sn = `DH-2025-${String(store.nextDh).padStart(3, '0')}`;
         addArchiveBox({ ...vals, sn, submitter: '管理员', submitTime: new Date().toLocaleString('zh-CN'), updateTime: new Date().toLocaleString('zh-CN'), archives: vals.archives || [] });
         message.success('添加成功');
       }

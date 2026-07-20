@@ -3,9 +3,10 @@ import type { ApprovalFlow, ApprovalInstance } from '@/types/approval';
 export const MOCK_FLOWS: ApprovalFlow[] = [
   {
     id: 'FLOW-001',
-    name: '机密档案审批流程',
+    type: 'add',
+    name: '机密档案借阅审批流程',
     desc: '适用于机密级别档案的借阅审批，需三级审批',
-    categories: ['文书档案', '会计档案'],
+    categories: ['文书档案', '会计档案', '人事档案'],
     steps: [
       { level: 1, name: '部门负责人审批', mode: 'single', approvers: ['张立', '李芳'] },
       { level: 2, name: '档案管理员复核', mode: 'single', approvers: ['赵刚'] },
@@ -19,7 +20,8 @@ export const MOCK_FLOWS: ApprovalFlow[] = [
   },
   {
     id: 'FLOW-002',
-    name: '科技档案审批流程',
+    type: 'add',
+    name: '科技档案借阅审批流程',
     desc: '适用于科技档案的借阅审批，需两级审批',
     categories: ['科技档案'],
     steps: [
@@ -34,8 +36,9 @@ export const MOCK_FLOWS: ApprovalFlow[] = [
   },
   {
     id: 'FLOW-003',
-    name: '普通档案审批流程',
-    desc: '适用于公开/内部级别档案，单级审批即可',
+    type: 'add',
+    name: '普通档案借阅审批流程',
+    desc: '适用于公开/内部级别档案的借阅，单级审批即可',
     categories: ['人事档案'],
     steps: [
       { level: 1, name: '部门负责人审批', mode: 'single', approvers: ['张立', '孙丽', '李芳'] },
@@ -46,13 +49,30 @@ export const MOCK_FLOWS: ApprovalFlow[] = [
     createTime: '2025-06-05 08:00',
     updateTime: '2025-06-05 08:00',
   },
+  {
+    id: 'FLOW-004',
+    type: 'add',
+    name: '新增档案入库审批流程',
+    desc: '适用于新接收档案的入库审批，需两级审批',
+    categories: ['文书档案', '会计档案', '科技档案'],
+    steps: [
+      { level: 1, name: '接收人员初审', mode: 'single', approvers: ['李芳', '孙丽'] },
+      { level: 2, name: '档案管理员终审', mode: 'single', approvers: ['赵刚'] },
+    ],
+    cc: ['周明'],
+    status: '启用',
+    creator: '管理员',
+    createTime: '2025-06-20 09:00',
+    updateTime: '2025-06-20 09:00',
+  },
 ];
 
 export const MOCK_INSTANCES: ApprovalInstance[] = [
   {
     id: 'AP-001',
+    type: 'borrow',
     flowId: 'FLOW-001',
-    flowName: '机密档案审批流程',
+    flowName: '机密档案借阅审批流程',
     archiveCode: 'DA-2025-004',
     archiveTitle: '2025年3月会计凭证',
     category: '会计档案',
@@ -85,8 +105,9 @@ export const MOCK_INSTANCES: ApprovalInstance[] = [
   },
   {
     id: 'AP-002',
+    type: 'borrow',
     flowId: 'FLOW-002',
-    flowName: '科技档案审批流程',
+    flowName: '科技档案借阅审批流程',
     archiveCode: 'DA-2025-003',
     archiveTitle: '办公楼改扩建项目档案',
     category: '科技档案',
@@ -112,8 +133,9 @@ export const MOCK_INSTANCES: ApprovalInstance[] = [
   },
   {
     id: 'AP-003',
+    type: 'borrow',
     flowId: 'FLOW-001',
-    flowName: '机密档案审批流程',
+    flowName: '机密档案借阅审批流程',
     archiveCode: 'DA-2025-005',
     archiveTitle: '2024年度人事任免文件',
     category: '文书档案',
@@ -148,8 +170,9 @@ export const MOCK_INSTANCES: ApprovalInstance[] = [
   },
   {
     id: 'AP-004',
+    type: 'borrow',
     flowId: 'FLOW-003',
-    flowName: '普通档案审批流程',
+    flowName: '普通档案借阅审批流程',
     archiveCode: 'DA-2025-001',
     archiveTitle: '2025年度党群工作文件汇编',
     category: '文书档案',
@@ -169,5 +192,33 @@ export const MOCK_INSTANCES: ApprovalInstance[] = [
     cc: ['周明'],
     ccRead: ['周明'],
     finishTime: '2025-06-26 08:00',
+  },
+  {
+    id: 'AP-005',
+    type: 'add',
+    flowId: 'FLOW-004',
+    flowName: '新增档案入库审批流程',
+    archiveCode: 'DA-2025-010',
+    archiveTitle: '2025年上半年行政文件汇编',
+    category: '文书档案',
+    applicant: '孙丽',
+    applyDate: '2025-07-05 14:00',
+    currentLevel: 1,
+    steps: [
+      {
+        level: 1, name: '接收人员初审', mode: 'single', approvers: ['李芳', '孙丽'],
+        results: [],
+        status: 'pending',
+      },
+      {
+        level: 2, name: '档案管理员终审', mode: 'single', approvers: ['赵刚'],
+        results: [],
+        status: 'pending',
+      },
+    ],
+    status: 'pending',
+    cc: ['周明'],
+    ccRead: [],
+    finishTime: '',
   },
 ];

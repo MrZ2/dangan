@@ -85,7 +85,7 @@ const RoleManagement: React.FC = () => {
         updateRole(editingItem.sn, { ...values, permissions: checkedKeys });
         message.success('更新成功');
       } else {
-        const sn = `JS-2025-${String(roles.length + 1).padStart(3, '0')}`;
+        const sn = `RO-2025-${String(store.nextRo).padStart(3, '0')}`;
         addRole({ ...values, sn, code: `ROLE_${values.name}`, permissions: checkedKeys, submitter: '管理员', submitTime: new Date().toLocaleString('zh-CN'), updateTime: new Date().toLocaleString('zh-CN') } as Role);
         message.success('添加成功');
       }

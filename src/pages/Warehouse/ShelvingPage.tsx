@@ -70,7 +70,7 @@ const ShelvingPage: React.FC = () => {
         updateShelvingOrder(editingIndex, vals);
         message.success('更新成功');
       } else {
-        const code = `SJ-2025-${String(shelvingOrders.length + 1).padStart(4, '0')}`;
+        const code = `SJ-2025-${String(store.nextSj).padStart(4, '0')}`;
         addShelvingOrder({ ...vals, code });
         message.success('添加成功');
       }

@@ -18,7 +18,6 @@ import InboundPage from '@/pages/Warehouse/InboundPage';
 import BorrowingList from '@/pages/Borrowing/BorrowingList';
 import ConfigList from '@/pages/Config/ConfigList';
 import RoleManagement from '@/pages/Config/RoleManagement';
-import Approval from '@/pages/Approval';
 import FlowSettings from '@/pages/Approval/FlowSettings';
 import ApprovalRecords from '@/pages/Approval/Records';
 import MyPending from '@/pages/Approval/MyPending';
@@ -33,6 +32,9 @@ export default function AppRoutes() {
       {/* Archive pages */}
       <Route path="/archives/ledger" element={<MainLayout><ArchiveLedger /></MainLayout>} />
       <Route path="/archives/upload" element={<MainLayout><BatchUpload /></MainLayout>} />
+      <Route path="/archives/pre" element={<MainLayout><PreArchive /></MainLayout>} />
+      <Route path="/archives/create" element={<MainLayout><ReceiveCreate /></MainLayout>} />
+      <Route path="/archives/group" element={<MainLayout><Grouping /></MainLayout>} />
 
       {/* Receiving pages */}
       <Route path="/receiving/pre" element={<MainLayout><PreArchive /></MainLayout>} />
@@ -51,7 +53,6 @@ export default function AppRoutes() {
       <Route path="/warehouse/access" element={<MainLayout><WarehouseList type="access" title="人员出入库登记" /></MainLayout>} />
 
       {/* Borrowing pages — now fully functional */}
-      <Route path="/borrowing/pending" element={<MainLayout><BorrowingList type="pending" title="借阅待处置" /></MainLayout>} />
       <Route path="/borrowing/apply" element={<MainLayout><BorrowingList type="apply" title="借阅申请" /></MainLayout>} />
       <Route path="/borrowing/return" element={<MainLayout><BorrowingList type="return" title="档案归还" /></MainLayout>} />
 
@@ -63,10 +64,11 @@ export default function AppRoutes() {
       <Route path="/config/role" element={<MainLayout><RoleManagement /></MainLayout>} />
 
       {/* Approval pages */}
-      <Route path="/approval" element={<MainLayout><Approval /></MainLayout>} />
+      <Route path="/approval" element={<MainLayout><Navigate to="/approval/flow" replace /></MainLayout>} />
       <Route path="/approval/flow" element={<MainLayout><FlowSettings /></MainLayout>} />
       <Route path="/approval/records" element={<MainLayout><ApprovalRecords /></MainLayout>} />
       <Route path="/approval/pending" element={<MainLayout><MyPending /></MainLayout>} />
+
 
       {/* Other placeholder pages */}
       <Route path="/logs" element={<MainLayout><LogsPage /></MainLayout>} />

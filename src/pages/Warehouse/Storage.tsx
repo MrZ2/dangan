@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Table, Button, Space, Drawer, Form, Input, InputNumber, Descriptions, message, Popconfirm } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { PlusOutlined, EyeOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
@@ -12,7 +12,13 @@ const WarehouseStorage: React.FC = () => {
   const [detailOpen, setDetailOpen] = useState(false);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [detailItem, setDetailItem] = useState<Warehouse | null>(null);
+  const [searchText, setSearchText] = useState('');
   const [form] = Form.useForm();
+
+  const filtered = useMemo(() => {
+    if (!searchText) return warehouses;
+    return warehouses.filter(w => w.name.includes(searchText) || w.code.includes(searchText) || w.sn.includes(searchText));
+  }, [warehouses, searchText]);
 
   const columns: ColumnsType<Warehouse> = [
     { title: '流水号', dataIndex: 'sn', width: 130 },
@@ -47,7 +53,7 @@ const WarehouseStorage: React.FC = () => {
         updateWarehouse(editingIndex, values);
         message.success('更新成功');
       } else {
-        const sn = `AK-2025-${String(warehouses.length + 1).padStart(3, '0')}`;
+        const sn = `AK-2025-${String(store.nextWh).padStart(3, '0')}`;
         addWarehouse({ ...values, sn, submitter: '管理员', submitTime: new Date().toLocaleString('zh-CN'), updateTime: new Date().toLocaleString('zh-CN') });
         message.success('添加成功');
       }
@@ -67,9 +73,13 @@ const WarehouseStorage: React.FC = () => {
             新建库房
           </Button>
         </div>
+        <div className="toolbar-right">
+          <Input.Search placeholder="搜索库房..." style={{ width: 200 }}
+            value={searchText} onChange={e => setSearchText(e.target.value)} allowClear />
+        </div>
       </div>
 
-      <Table columns={columns} dataSource={warehouses} rowKey="sn" scroll={{ x: 'max-content' }}
+      <Table columns={columns} dataSource={filtered} rowKey="sn" scroll={{ x: 'max-content' }}
         pagination={{ pageSize: 10, showTotal: (t) => `共 ${t} 条` }} size="middle" />
 
       <Drawer title={editingIndex !== null ? '编辑库房' : '新建库房'} open={drawerOpen}

@@ -20,24 +20,34 @@ export const INBOUND_ORDERS: InboundOrder[] = [
   {code:'RK-2025-0056',wh:'主档案库房',date:'2025-06-28',operator:'赵刚',reason:'档案入库上架',boxes:['HX-A03-0012']},
   {code:'RK-2025-0055',wh:'主档案库房',date:'2025-06-27',operator:'王强',reason:'设备维修档案入库',boxes:['HX-B01-0023','HX-A02-0018']},
   {code:'RK-2025-0054',wh:'科技档案库房',date:'2025-06-26',operator:'赵刚',reason:'项目档案入库',boxes:['HX-D01-0001']},
+  {code:'RK-2025-0053',wh:'财务档案专用库房',date:'2025-06-22',operator:'李芳',reason:'Q2财务凭证入库',boxes:['HX-C01-0005']},
+  {code:'RK-2025-0052',wh:'备用档案库房',date:'2025-06-18',operator:'赵刚',reason:'历史档案移交入库',boxes:['HX-A02-0018']},
+  {code:'RK-2025-0051',wh:'主档案库房',date:'2025-06-15',operator:'王强',reason:'行政发文归档入库',boxes:['HX-B01-0023']},
 ];
 
 export const OUTBOUND_ORDERS: OutboundOrder[] = [
   {code:'CK-2025-0023',wh:'主档案库房',date:'2025-06-25',operator:'赵刚',reason:'借阅出库',boxes:['HX-A03-0012','HX-B01-0023']},
   {code:'CK-2025-0022',wh:'主档案库房',date:'2025-06-20',operator:'王强',reason:'数字化扫描',boxes:['HX-A02-0018']},
   {code:'CK-2025-0021',wh:'科技档案库房',date:'2025-06-18',operator:'赵刚',reason:'鉴定审查',boxes:['HX-D01-0001']},
+  {code:'CK-2025-0020',wh:'财务档案专用库房',date:'2025-06-15',operator:'李芳',reason:'审计出库',boxes:['HX-C01-0005']},
+  {code:'CK-2025-0019',wh:'主档案库房',date:'2025-06-10',operator:'赵刚',reason:'年度盘点出库检查',boxes:['HX-A03-0012']},
+  {code:'CK-2025-0018',wh:'备用档案库房',date:'2025-06-05',operator:'王强',reason:'历史档案数字化出库',boxes:['HX-A02-0018']},
 ];
 
 export const SHELVING_ORDERS: ShelvingOrder[] = [
   {code:'SJ-2025-0012',boxCode:'HX-A03-0012',boxInfo:'HX-A03-0012',barcode:'BC-20250001',boxSpec:'标准盒(30册)',packer:'赵刚',packDate:'2025-06-28',inWH:'主档案库房',shelfCode:'MJG-A01',fromLoc:'临时存放区',toLoc:'A区-03排-05层',face:'正面',layer:'1层',column:'01栏',columnName:'历史档案区',verified:'已校验',operator:'赵刚',time:'2025-06-28 15:00'},
   {code:'SJ-2025-0011',boxCode:'HX-D01-0001',boxInfo:'HX-D01-0001',barcode:'BC-20250005',boxSpec:'大号盒(40册)',packer:'赵刚',packDate:'2025-06-15',inWH:'科技档案库房',shelfCode:'MJG-D01',fromLoc:'临时存放区',toLoc:'D区-01排-01层',face:'侧面',layer:'1层',column:'01栏',columnName:'科技档案区',verified:'已校验',operator:'赵刚',time:'2025-06-25 10:00'},
   {code:'SJ-2025-0010',boxCode:'HX-B01-0023',boxInfo:'HX-B01-0023',barcode:'BC-20250002',boxSpec:'标准盒(30册)',packer:'赵刚',packDate:'2025-06-27',inWH:'主档案库房',shelfCode:'MJG-B01',fromLoc:'A区-02排-03层',toLoc:'B区-01排-03层',face:'背面',layer:'2层',column:'03栏',columnName:'行政档案区',verified:'已校验',operator:'王强',time:'2025-06-20 09:00'},
+  {code:'SJ-2025-0009',boxCode:'HX-C01-0005',boxInfo:'HX-C01-0005',barcode:'BC-20250004',boxSpec:'小号盒(20册)',packer:'李芳',packDate:'2025-06-20',inWH:'财务档案专用库房',shelfCode:'MJG-C01',fromLoc:'临时存放区',toLoc:'C区-01排-01层',face:'正面',layer:'1层',column:'01栏',columnName:'财务档案区',verified:'已校验',operator:'李芳',time:'2025-06-21 10:30'},
+  {code:'SJ-2025-0008',boxCode:'HX-A02-0018',boxInfo:'HX-A02-0018',barcode:'BC-20250003',boxSpec:'标准盒(30册)',packer:'王强',packDate:'2025-06-26',inWH:'备用档案库房',shelfCode:'MJG-A02',fromLoc:'临时存放区',toLoc:'A区-02排-03层',face:'正面',layer:'2层',column:'01栏',columnName:'历史档案区',verified:'已校验',operator:'王强',time:'2025-06-18 14:00'},
 ];
 
 export const UNSHELVING_ORDERS: UnshelvingOrder[] = [
   {code:'XJ-2025-0005',boxCode:'HX-A03-0012',barcode:'BC-20250001',scanCode:'BC-20250001',boxNo:'HX-A03-0012',boxSpec:'标准盒(30册)',fondsName:'XX集团',packer:'赵刚',packDate:'2025-06-28',operator:'赵刚',time:'2025-06-25 10:00',reason:'借阅出库'},
   {code:'XJ-2025-0004',boxCode:'HX-B01-0023',barcode:'BC-20250002',scanCode:'BC-20250002',boxNo:'HX-B01-0023',boxSpec:'标准盒(30册)',fondsName:'XX集团',packer:'赵刚',packDate:'2025-06-27',operator:'王强',time:'2025-06-18 14:00',reason:'数字化扫描'},
   {code:'XJ-2025-0003',boxCode:'HX-A02-0018',barcode:'BC-20250003',scanCode:'BC-20250003',boxNo:'HX-A02-0018',boxSpec:'标准盒(30册)',fondsName:'XX集团',packer:'王强',packDate:'2025-06-26',operator:'赵刚',time:'2025-06-15 09:00',reason:'鉴定审查'},
+  {code:'XJ-2025-0002',boxCode:'HX-C01-0005',barcode:'BC-20250004',scanCode:'BC-20250004',boxNo:'HX-C01-0005',boxSpec:'小号盒(20册)',fondsName:'XX集团',packer:'李芳',packDate:'2025-06-20',operator:'李芳',time:'2025-06-12 16:00',reason:'审计检查出库'},
+  {code:'XJ-2025-0001',boxCode:'HX-D01-0001',barcode:'BC-20250005',scanCode:'BC-20250005',boxNo:'HX-D01-0001',boxSpec:'大号盒(40册)',fondsName:'XX科技',packer:'赵刚',packDate:'2025-06-15',operator:'王强',time:'2025-06-08 11:00',reason:'设备档案鉴定'},
 ];
 
 export const COMPACT_SHELVES: CompactShelf[] = [

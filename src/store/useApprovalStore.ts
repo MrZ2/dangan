@@ -1,11 +1,14 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { ApprovalFlow, ApprovalInstance, ApprovalAction } from '@/types/approval';
+import { logAction } from '@/store/useLogStore';
 import { MOCK_FLOWS, MOCK_INSTANCES } from '@/mock/data/approval';
 
 interface ApprovalState {
   flows: ApprovalFlow[];
   instances: ApprovalInstance[];
+  nextFlow: number;
+  nextAp: number;
 
   // Flow CRUD
   addFlow: (flow: ApprovalFlow) => void;
@@ -27,6 +30,8 @@ function getInitialState() {
   return {
     flows: [...MOCK_FLOWS],
     instances: [...MOCK_INSTANCES],
+    nextFlow: 4,
+    nextAp: 4,
   };
 }
 
@@ -35,14 +40,16 @@ export const useApprovalStore = create<ApprovalState>()(
     (set, get) => ({
       ...getInitialState(),
 
-      addFlow: (flow) => set((s) => ({ flows: [flow, ...s.flows] })),
-      updateFlow: (id, updates) =>
+      addFlow: (flow) => { set((s) => ({ flows: [flow, ...s.flows], nextFlow: s.nextFlow + 1 })); logAction('审批管理', '新增', flow.id, '新增审批流程：' + flow.name); },
+      updateFlow: (id, updates) => {
         set((s) => ({
           flows: s.flows.map((f) => (f.id === id ? { ...f, ...updates, updateTime: new Date().toLocaleString('zh-CN') } : f)),
-        })),
-      deleteFlow: (id) => set((s) => ({ flows: s.flows.filter((f) => f.id !== id) })),
+        }));
+        logAction('审批管理', '编辑', id, '编辑审批流程');
+      },
+      deleteFlow: (id) => { const f = get().flows.find(fl => fl.id === id); set((s) => ({ flows: s.flows.filter((fl) => fl.id !== id) })); if(f) logAction('审批管理', '删除', id, '删除审批流程：' + f.name); },
 
-      addInstance: (instance) => set((s) => ({ instances: [instance, ...s.instances] })),
+      addInstance: (instance) => set((s) => ({ instances: [instance, ...s.instances], nextAp: s.nextAp + 1 })),
       updateInstance: (id, updates) =>
         set((s) => ({
           instances: s.instances.map((i) => (i.id === id ? { ...i, ...updates } : i)),
@@ -96,6 +103,7 @@ export const useApprovalStore = create<ApprovalState>()(
           }
         }
 
+        logAction('审批管理', '审批', instanceId, '审批操作：' + action.action + ' - ' + action.comment);
         updateInstance(instanceId, {
           steps: newSteps,
           currentLevel: newLevel,
@@ -106,6 +114,21 @@ export const useApprovalStore = create<ApprovalState>()(
 
       resetToMock: () => set({ ...getInitialState() }),
     }),
-    { name: 'approval-data' }
+    {
+      name: 'approval-data',
+      version: 2,
+      merge: (persistedState, currentState) => {
+        if (!persistedState) return currentState;
+        const p = persistedState as any;
+        return {
+          ...currentState,
+          ...p,
+          flows: p.flows ?? currentState.flows,
+          instances: p.instances ?? currentState.instances,
+          nextFlow: p.nextFlow ?? currentState.nextFlow,
+          nextAp: p.nextAp ?? currentState.nextAp,
+        };
+      },
+    }
   )
 );

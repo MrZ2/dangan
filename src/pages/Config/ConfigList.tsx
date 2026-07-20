@@ -3,7 +3,7 @@ import { Table, Button, Tag, Space, Drawer, Form, Input, InputNumber, Select, Sw
 import type { ColumnsType } from 'antd/es/table';
 import { PlusOutlined, EditOutlined, DeleteOutlined, EyeOutlined, PlusSquareOutlined } from '@ant-design/icons';
 import { useConfigStore } from '@/store/useConfigStore';
-import type { Fonds, SecLevel, Category } from '@/types/config';
+import type {   Category } from '@/types/config';
 
 const { Option } = Select;
 
@@ -118,9 +118,7 @@ const ConfigList: React.FC<Props> = ({ type, title }) => {
   const config = getConfig()!;
 
   const isTree = (config as any).isTree;
-  const topLevelCategories = type === 'cat'
-    ? (store.categories as Category[]).filter(c => c.level === 1)
-    : [];
+  
 
   const columnsWithActions: ColumnsType<any> = [
     ...config.columns,
@@ -159,7 +157,8 @@ const ConfigList: React.FC<Props> = ({ type, title }) => {
         message.success('更新成功');
       } else {
         const prefix = type === 'fonds' ? 'QZ' : type === 'sec' ? 'MJ' : 'LM';
-        const sn = `${prefix}-2025-${String(config.data.length + 1).padStart(3, '0')}`;
+        const counter = type === 'fonds' ? store.nextQz : type === 'sec' ? store.nextMj : store.nextLm;
+        const sn = `${prefix}-2025-${String(counter).padStart(3, '0')}`;
         const item: any = {
           ...values,
           sn,
@@ -170,7 +169,7 @@ const ConfigList: React.FC<Props> = ({ type, title }) => {
         if (type === 'cat') {
           item.parent = parentCategory || '';
           item.level = parentCategory ? 2 : 1;
-          item.code = `CAT-${String(store.categories.length + 1).padStart(3, '0')}`;
+          item.code = `CAT-${String(store.nextCat).padStart(3, '0')}`;
           item.sort = 1;
           item.status = '启用';
         }

@@ -13,6 +13,12 @@ interface WarehouseState {
   compactShelves: CompactShelf[];
   tempHumidity: TempHumidity[];
   accessLogs: AccessLog[];
+  nextRk: number;
+  nextCk: number;
+  nextSj: number;
+  nextXj: number;
+  nextWh: number;
+  nextDh: number;
 
   // Generic CRUD helpers
   updateItem: <T>(arr: T[], index: number, updates: Partial<T>) => T[];
@@ -77,6 +83,12 @@ function getInitialState() {
     compactShelves: [...COMPACT_SHELVES],
     tempHumidity: [...TEMP_HUMIDITY],
     accessLogs: [...ACCESS_LOGS],
+    nextRk: 4,
+    nextCk: 3,
+    nextSj: 3,
+    nextXj: 3,
+    nextWh: 4,
+    nextDh: 4,
   };
 }
 
@@ -94,37 +106,37 @@ export const useWarehouseStore = create<WarehouseState>()(
         return arr.filter((_, i) => i !== index);
       },
 
-      addWarehouse: (item) => set((s) => ({ warehouses: [item, ...s.warehouses] })),
+      addWarehouse: (item) => set((s) => ({ warehouses: [item, ...s.warehouses], nextWh: s.nextWh + 1 })),
       updateWarehouse: (index, updates) =>
         set((s) => ({ warehouses: s.updateItem(s.warehouses, index, { ...updates, updateTime: new Date().toLocaleString('zh-CN') }) })),
       deleteWarehouse: (index) =>
         set((s) => ({ warehouses: s.deleteItem(s.warehouses, index) })),
 
-      addArchiveBox: (item) => set((s) => ({ archiveBoxes: [item, ...s.archiveBoxes] })),
+      addArchiveBox: (item) => set((s) => ({ archiveBoxes: [item, ...s.archiveBoxes], nextDh: s.nextDh + 1 })),
       updateArchiveBox: (index, updates) =>
         set((s) => ({ archiveBoxes: s.updateItem(s.archiveBoxes, index, { ...updates, updateTime: new Date().toLocaleString('zh-CN') }) })),
       deleteArchiveBox: (index) =>
         set((s) => ({ archiveBoxes: s.deleteItem(s.archiveBoxes, index) })),
 
-      addInboundOrder: (item) => set((s) => ({ inboundOrders: [item, ...s.inboundOrders] })),
+      addInboundOrder: (item) => set((s) => ({ inboundOrders: [item, ...s.inboundOrders], nextRk: s.nextRk + 1 })),
       updateInboundOrder: (index, updates) =>
         set((s) => ({ inboundOrders: s.updateItem(s.inboundOrders, index, updates) })),
       deleteInboundOrder: (index) =>
         set((s) => ({ inboundOrders: s.deleteItem(s.inboundOrders, index) })),
 
-      addOutboundOrder: (item) => set((s) => ({ outboundOrders: [item, ...s.outboundOrders] })),
+      addOutboundOrder: (item) => set((s) => ({ outboundOrders: [item, ...s.outboundOrders], nextCk: s.nextCk + 1 })),
       updateOutboundOrder: (index, updates) =>
         set((s) => ({ outboundOrders: s.updateItem(s.outboundOrders, index, updates) })),
       deleteOutboundOrder: (index) =>
         set((s) => ({ outboundOrders: s.deleteItem(s.outboundOrders, index) })),
 
-      addShelvingOrder: (item) => set((s) => ({ shelvingOrders: [item, ...s.shelvingOrders] })),
+      addShelvingOrder: (item) => set((s) => ({ shelvingOrders: [item, ...s.shelvingOrders], nextSj: s.nextSj + 1 })),
       updateShelvingOrder: (index, updates) =>
         set((s) => ({ shelvingOrders: s.updateItem(s.shelvingOrders, index, updates) })),
       deleteShelvingOrder: (index) =>
         set((s) => ({ shelvingOrders: s.deleteItem(s.shelvingOrders, index) })),
 
-      addUnshelvingOrder: (item) => set((s) => ({ unshelvingOrders: [item, ...s.unshelvingOrders] })),
+      addUnshelvingOrder: (item) => set((s) => ({ unshelvingOrders: [item, ...s.unshelvingOrders], nextXj: s.nextXj + 1 })),
       updateUnshelvingOrder: (index, updates) =>
         set((s) => ({ unshelvingOrders: s.updateItem(s.unshelvingOrders, index, updates) })),
       deleteUnshelvingOrder: (index) =>
@@ -152,7 +164,30 @@ export const useWarehouseStore = create<WarehouseState>()(
     }),
     {
       name: 'warehouse-data',
-      version: 2,
+      version: 3,
+      merge: (persistedState, currentState) => {
+        if (!persistedState) return currentState;
+        const p = persistedState as any;
+        return {
+          ...currentState,
+          ...p,
+          warehouses: p.warehouses ?? currentState.warehouses,
+          archiveBoxes: p.archiveBoxes ?? currentState.archiveBoxes,
+          inboundOrders: p.inboundOrders ?? currentState.inboundOrders,
+          outboundOrders: p.outboundOrders ?? currentState.outboundOrders,
+          shelvingOrders: p.shelvingOrders ?? currentState.shelvingOrders,
+          unshelvingOrders: p.unshelvingOrders ?? currentState.unshelvingOrders,
+          compactShelves: p.compactShelves ?? currentState.compactShelves,
+          tempHumidity: p.tempHumidity ?? currentState.tempHumidity,
+          accessLogs: p.accessLogs ?? currentState.accessLogs,
+          nextRk: p.nextRk ?? currentState.nextRk,
+          nextCk: p.nextCk ?? currentState.nextCk,
+          nextSj: p.nextSj ?? currentState.nextSj,
+          nextXj: p.nextXj ?? currentState.nextXj,
+          nextWh: p.nextWh ?? currentState.nextWh,
+          nextDh: p.nextDh ?? currentState.nextDh,
+        };
+      },
     }
   )
 );

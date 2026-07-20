@@ -1,28 +1,43 @@
-import React from 'react';
-import { Layout, Menu, Button, Breadcrumb, Avatar, theme } from 'antd';
+﻿import React, { useMemo } from 'react';
+import { Layout, Menu, Button, Breadcrumb, Avatar, Dropdown, theme, Typography } from 'antd';
 import {
   MenuFoldOutlined,
   MenuUnfoldOutlined,
   HomeOutlined,
+  UserOutlined,
+  SettingOutlined,
+  LogoutOutlined,
+  SwapOutlined,
+  ReloadOutlined,
 } from '@ant-design/icons';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAppStore } from '@/store/useAppStore';
+import type { CurrentUser } from '@/store/useAppStore';
+import { useConfigStore } from '@/store/useConfigStore';
 import { MENUS, getBreadcrumb } from '@/utils/menu';
+import NotificationBell from '@/components/NotificationBell';
 
 const { Header, Sider, Content } = Layout;
+const { Text } = Typography;
+
+/** Available users for quick switch (simulated) */
+const QUICK_USERS: CurrentUser[] = [
+  { username: 'admin', realName: '\u7ba1\u7406\u5458', role: '\u7cfb\u7edf\u7ba1\u7406\u5458', roleCode: 'ROLE_ADMIN', permissions: ['*'] },
+  { username: 'zhangli', realName: '\u5f20\u7acb', role: '\u6863\u6848\u7ba1\u7406\u5458', roleCode: 'ROLE_ARCH_MGR', permissions: [] },
+  { username: 'wangqiang', realName: '\u738b\u5f3a', role: '\u90e8\u95e8\u7ba1\u7406\u5458', roleCode: 'ROLE_DEPT_MGR', permissions: [] },
+  { username: 'lifang', realName: '\u674e\u82b3', role: '\u666e\u901a\u7528\u6237', roleCode: 'ROLE_USER', permissions: [] },
+];
 
 function getSelectedKeys(pathname: string): { main: string; sub: string } {
-  // pathname: /dashboard or /archives/ledger etc.
   const parts = pathname.split('/').filter(Boolean);
   const main = parts[0] || 'dashboard';
   const sub = parts.length > 1 ? parts.join('-') : '';
-  // Map path back to menu keys
   const pathToMain: Record<string, string> = {
     'dashboard': 'dashboard',
     'approval': 'approval',
     'fourtest': 'fourtest',
     'archives': 'archives',
-    'receiving': 'receiving',
+    'receiving': 'archives',
     'warehouse': 'warehouse',
     'borrowing': 'borrowing',
     'config': 'config',
@@ -32,9 +47,9 @@ function getSelectedKeys(pathname: string): { main: string; sub: string } {
   const pathToSub: Record<string, string> = {
     'archives-ledger': 'archives-ledger',
     'archives-upload': 'archives-upload',
-    'receiving-pre': 'receiving-pre',
-    'receiving-create': 'receiving-create',
-    'receiving-group': 'receiving-group',
+    'archives-pre': 'archives-pre',
+    'archives-create': 'archives-create',
+    'archives-group': 'archives-group',
     'warehouse-storage': 'warehouse-storage',
     'warehouse-box': 'warehouse-box',
     'warehouse-inbound': 'warehouse-inbound',
@@ -44,7 +59,6 @@ function getSelectedKeys(pathname: string): { main: string; sub: string } {
     'warehouse-compact': 'warehouse-compact',
     'warehouse-temp': 'warehouse-temp',
     'warehouse-access': 'warehouse-access',
-    'borrowing-pending': 'borrowing-pending',
     'borrowing-apply': 'borrowing-apply',
     'borrowing-return': 'borrowing-return',
     'approval-flow': 'approval-flow',
@@ -53,6 +67,7 @@ function getSelectedKeys(pathname: string): { main: string; sub: string } {
     'config-fonds': 'config-fonds',
     'config-sec': 'config-sec',
     'config-cat': 'config-cat',
+    'config-role': 'config-role',
     'permission-company': 'permission-company',
     'permission-dept': 'permission-dept',
     'permission-user': 'permission-user',
@@ -63,56 +78,79 @@ function getSelectedKeys(pathname: string): { main: string; sub: string } {
   return { main: m, sub: s };
 }
 
+/** Check if user has permission for a menu key */
+function hasPermission(permissions: string[], key: string): boolean {
+  if (permissions.includes('*')) return true;
+  return permissions.includes(key);
+}
+
 const MainLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { collapsed, openKeys, toggleCollapsed } = useAppStore();
+  const { collapsed, openKeys, toggleCollapsed, currentUser, switchUser } = useAppStore();
   const { token } = theme.useToken();
+  const configStore = useConfigStore();
+
+  // Resolve permissions from role config if not wildcard
+  const resolvedPermissions = useMemo(() => {
+    if (currentUser.permissions.includes('*')) return ['*'];
+    const role = configStore.roles.find(r => r.code === currentUser.roleCode);
+    if (role?.permissions) return role.permissions;
+    return currentUser.permissions;
+  }, [currentUser, configStore.roles]);
 
   const { main, sub } = getSelectedKeys(location.hash.replace('#', '') || '/dashboard');
   const crumbs = getBreadcrumb(main, sub);
 
-  // Auto-open parent menu when a sub-item is selected
   React.useEffect(() => {
     if (sub) {
-      const parentKey = sub.split('-')[0]; // "archives-ledger" → "archives"
+      const parentKey = sub.split('-')[0];
       if (!openKeys.includes(parentKey)) {
         useAppStore.setState({ openKeys: [...openKeys, parentKey] });
       }
     }
   }, [sub, location.hash]);
 
-  // Build menu items
-  const menuItems = MENUS.map((menu) => {
-    if (menu.s.length > 0) {
-      return {
-        key: menu.k,
-        icon: <span style={{ fontSize: 15 }}>{menu.icon}</span>,
-        label: menu.l,
-        children: menu.s.map((subItem) => ({
-          key: subItem.k,
-          icon: <span style={{ width: 5, height: 5, borderRadius: '50%', background: 'currentColor', opacity: 0.5, display: 'inline-block' }} />,
-          label: subItem.l,
-        })),
-      };
-    }
-    return {
-      key: menu.k,
-      icon: <span style={{ fontSize: 15 }}>{menu.icon}</span>,
-      label: menu.l,
-    };
-  });
+  // Build menu items filtered by permissions
+  const menuItems = useMemo(() => {
+    return MENUS
+      .filter((menu) => {
+        if (menu.s.length > 0) {
+          return hasPermission(resolvedPermissions, menu.k) ||
+            menu.s.some((s) => hasPermission(resolvedPermissions, s.k));
+        }
+        return hasPermission(resolvedPermissions, menu.k);
+      })
+      .map((menu) => {
+        if (menu.s.length > 0) {
+          const filteredChildren = menu.s.filter((subItem) =>
+            hasPermission(resolvedPermissions, menu.k) || hasPermission(resolvedPermissions, subItem.k)
+          );
+          return {
+            key: menu.k,
+            icon: <span style={{ fontSize: 15 }}>{menu.icon}</span>,
+            label: menu.l,
+            children: filteredChildren.map((subItem) => ({
+              key: subItem.k,
+              icon: <span style={{ width: 5, height: 5, borderRadius: '50%', background: 'currentColor', opacity: 0.5, display: 'inline-block' }} />,
+              label: subItem.l,
+            })),
+          };
+        }
+        return {
+          key: menu.k,
+          icon: <span style={{ fontSize: 15 }}>{menu.icon}</span>,
+          label: menu.l,
+        };
+      });
+  }, [resolvedPermissions]);
 
   const handleMenuClick: any = (info: { key: string; keyPath: string[] }) => {
     const { key } = info;
-
-    // Top-level menu with children: let onOpenChange handle expand/collapse, do nothing here
     const foundMenu = MENUS.find((m) => m.k === key);
     if (foundMenu && foundMenu.s.length > 0) {
       return;
     }
-
-    // Check if it's a sub-menu item
     for (const menu of MENUS) {
       const subItem = menu.s.find((s) => s.k === key);
       if (subItem) {
@@ -122,18 +160,84 @@ const MainLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
         return;
       }
     }
-
-    // Top-level without children: navigate directly
     navigate(`/${key}`);
   };
 
-  // Determine selected keys
   const selectedKeys: string[] = [];
   if (sub) {
     selectedKeys.push(sub);
   } else if (main) {
     selectedKeys.push(main);
   }
+
+  // User dropdown menu
+  const userMenuItems = useMemo(() => {
+    const items: any[] = [
+      {
+        key: 'info',
+        disabled: true,
+        label: (
+          <div>
+            <Text strong>{currentUser.realName}</Text>
+            <br />
+            <Text type="secondary" style={{ fontSize: 12 }}>{currentUser.role}</Text>
+          </div>
+        ),
+      },
+      { type: 'divider' },
+      {
+        key: 'switch-label',
+        disabled: true,
+        label: <Text type="secondary" style={{ fontSize: 12 }}>{'\u5207\u6362\u7528\u6237'}</Text>,
+      },
+    ];
+
+    QUICK_USERS.forEach((user) => {
+      items.push({
+        key: `user-${user.username}`,
+        icon: <SwapOutlined />,
+        label: (
+          <span>
+            {user.realName}
+            <Text type="secondary" style={{ fontSize: 12, marginLeft: 8 }}>{user.role}</Text>
+          </span>
+        ),
+        disabled: user.username === currentUser.username,
+      });
+    });
+
+    items.push({ type: 'divider' });
+    items.push({
+      key: 'reset-data',
+      icon: <ReloadOutlined />,
+      label: '重置演示数据',
+    });
+    items.push({
+      key: 'logout',
+      icon: <LogoutOutlined />,
+      label: '\u9000\u51fa\u767b\u5f55',
+      danger: true,
+    });
+
+    return items;
+  }, [currentUser]);
+
+  const handleUserMenuClick = (info: { key: string }) => {
+    if (info.key.startsWith('user-')) {
+      const username = info.key.replace('user-', '');
+      const user = QUICK_USERS.find(u => u.username === username);
+      if (user) {
+        switchUser(user);
+        navigate('/dashboard');
+      }
+    } else if (info.key === 'reset-data') {
+      localStorage.clear();
+      window.location.reload();
+    } else if (info.key === 'logout') {
+      switchUser(QUICK_USERS[0]);
+      navigate('/dashboard');
+    }
+  };
 
   return (
     <Layout style={{ height: '100vh' }}>
@@ -174,11 +278,11 @@ const MainLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
               flexShrink: 0,
             }}
           >
-            📁
+            {'\ud83d\udcc1'}
           </div>
           {!collapsed && (
             <span style={{ fontSize: 16, fontWeight: 700, letterSpacing: 1, whiteSpace: 'nowrap' }}>
-              档案管理系统
+              {'\u6863\u6848\u7ba1\u7406\u7cfb\u7edf'}
             </span>
           )}
         </div>
@@ -216,18 +320,30 @@ const MainLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
             />
             <Breadcrumb
               items={[
-                { title: <><HomeOutlined /> 首页</> },
+                { title: <><HomeOutlined /> {'\u9996\u9875'}</> },
                 ...crumbs.map((c) => ({ title: c })),
               ]}
             />
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
-            <Avatar
-              style={{ backgroundColor: token.colorPrimary, cursor: 'pointer' }}
-              size="small"
+          <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+            <NotificationBell />
+            <Dropdown
+              menu={{ items: userMenuItems, onClick: handleUserMenuClick }}
+              placement="bottomRight"
+              trigger={['click']}
             >
-              管
-            </Avatar>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', padding: '4px 8px', borderRadius: 8 }}>
+                <Avatar
+                  style={{ backgroundColor: token.colorPrimary }}
+                  size="small"
+                  icon={<UserOutlined />}
+                >
+                  {currentUser.realName.charAt(0)}
+                </Avatar>
+                <span style={{ fontSize: 14 }}>{currentUser.realName}</span>
+                <SettingOutlined style={{ fontSize: 12, color: '#8c8c8c' }} />
+              </div>
+            </Dropdown>
           </div>
         </Header>
         <Content

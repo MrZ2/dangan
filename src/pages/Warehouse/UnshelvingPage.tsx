@@ -67,7 +67,7 @@ const UnshelvingPage: React.FC = () => {
         updateUnshelvingOrder(editingIndex, vals);
         message.success('更新成功');
       } else {
-        const code = `XJ-2025-${String(unshelvingOrders.length + 1).padStart(4, '0')}`;
+        const code = `XJ-2025-${String(store.nextXj).padStart(4, '0')}`;
         addUnshelvingOrder({ ...vals, code });
         message.success('添加成功');
       }

@@ -5,13 +5,15 @@ import {
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import {
-  PlusOutlined, SearchOutlined, EyeOutlined, EditOutlined,
+  PlusOutlined, SearchOutlined, EyeOutlined,
   DeleteOutlined, CheckCircleOutlined, CloseCircleOutlined,
-  ExportOutlined,
+  ExportOutlined, AuditOutlined,
 } from '@ant-design/icons';
 import { useArchiveStore } from '@/store/useArchiveStore';
 import { useApprovalStore } from '@/store/useApprovalStore';
-import { useConfigStore } from '@/store/useConfigStore';
+import type { ApprovalInstance } from '@/types/approval';
+import { useConfigStore as _useConfigStore } from '@/store/useConfigStore';
+import { exportToExcel } from '@/utils/exportUtils';
 import type { BorrowApply } from '@/types/archive';
 import dayjs from 'dayjs';
 
@@ -35,24 +37,26 @@ const BorrowingList: React.FC<Props> = ({ type, title }) => {
   const store = useArchiveStore();
   const { borrowApply, addBorrowApply, updateBorrowApply, deleteBorrowApply, ledger } = store;
   const approvalStore = useApprovalStore();
-  const configStore = useConfigStore();
-  const [searchText, setSearchText] = useState('');
+    const [searchText, setSearchText] = useState('');
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [detailOpen, setDetailOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<BorrowApply | null>(null);
   const [detailItem, setDetailItem] = useState<BorrowApply | null>(null);
   const [form] = Form.useForm();
   const [statusFilter, setStatusFilter] = useState<string>('');
+  const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
   const [typeFilter, setTypeFilter] = useState<string>('');
   const [returnFilter, setReturnFilter] = useState<string>('');
   // Apply-specific filters
   const [applyBorrower, setApplyBorrower] = useState('');
   const [applyDateFrom, setApplyDateFrom] = useState('');
   const [applyDateTo, setApplyDateTo] = useState('');
-  const [applyTitle, setApplyTitle] = useState('');
+  const [applyTitle] = useState('');
   const [applySecLv, setApplySecLv] = useState('');
   const [applyStatus, setApplyStatus] = useState('');
   const [applyArchiveType, setApplyArchiveType] = useState('');
+  const [auditOpen, setAuditOpen] = useState(false);
+  const [auditItem, setAuditItem] = useState<ApprovalInstance | null>(null);
 
   const filteredData = useMemo(() => {
     let data = [...borrowApply];
@@ -126,6 +130,11 @@ const BorrowingList: React.FC<Props> = ({ type, title }) => {
                 returnStatus: 'returned',
                 returnTime: new Date().toLocaleString('zh-CN'),
               } as any);
+              // Update ledger borrow status back to stock
+              const ledgerItem = ledger.find(a => a.code === record.ano);
+              if (ledgerItem) {
+                store.updateLedgerItem(ledgerItem.sn, { borrowStatus: '在库', borrower: '' });
+              }
               message.success('已确认归还');
             }}>
               <Button type="link" size="small" icon={<CheckCircleOutlined />} style={{ color: '#52c41a' }}>
@@ -134,11 +143,20 @@ const BorrowingList: React.FC<Props> = ({ type, title }) => {
             </Popconfirm>
           );
         }
-        if (type !== 'pending' && type !== 'return') {
+        if (type !== 'return') {
           acts.push(
             <Popconfirm key="d" title="确定删除?" onConfirm={() => { deleteBorrowApply(record.sn); message.success('删除成功'); }}>
               <Button type="link" size="small" danger icon={<DeleteOutlined />}>删除</Button>
             </Popconfirm>
+          );
+        }
+        if (record.approvalId && type !== 'return') {
+          acts.push(
+            <Button key="audit" type="link" size="small" icon={<AuditOutlined />}
+              onClick={() => {
+                const inst = useApprovalStore.getState().instances.find(i => i.id === record.approvalId);
+                if (inst) { setAuditItem(inst); setAuditOpen(true); }
+              }}>审核记录</Button>
           );
         }
         return <Space size="small">{acts}</Space>;
@@ -156,18 +174,18 @@ const BorrowingList: React.FC<Props> = ({ type, title }) => {
         updateBorrowApply(editingItem.sn, processed);
         message.success('更新成功');
       } else {
-        const sn = `JY-2026-${String(borrowApply.length + 1).padStart(3, '0')}`;
+        const sn = `JY-2025-${String(store.nextJy).padStart(3, '0')}`;
         // Create borrow record first
         addBorrowApply({ ...processed, sn, flowStatus: '审批中' } as BorrowApply);
         // Then try to create approval instance (non-blocking)
         try {
           const archive = ledger.find(a => a.code === processed.ano);
           const category = archive?.cat1 || '';
-          const flow = category ? approvalStore.flows?.find(f => f.categories.includes(category) && f.status === '启用') : null;
+          const flow = category ? approvalStore.flows?.find(f => f.categories.includes(category) && f.type === 'add' && f.status === '启用') : null;
           if (flow) {
             const apSn = `AP-${String((approvalStore.instances?.length || 0) + 1).padStart(3, '0')}`;
             const inst = {
-              id: apSn, flowId: flow.id, flowName: flow.name,
+              id: apSn, type: 'borrow' as const, flowId: flow.id, flowName: flow.name,
               archiveCode: processed.ano || '', archiveTitle: processed.title || '',
               category, applicant: processed.borrower || '',
               applyDate: processed.applyDate || '', currentLevel: 1,
@@ -187,6 +205,43 @@ const BorrowingList: React.FC<Props> = ({ type, title }) => {
     });
   };
 
+  const handleBatchApprove = () => {
+    const pendingItems = borrowApply.filter(b => selectedRowKeys.includes(b.sn) && b.flowStatus === '\u5ba1\u6279\u4e2d');
+    if (pendingItems.length === 0) { message.warning('\u6ca1\u6709\u53ef\u6279\u51c6\u7684\u8bb0\u5f55'); return; }
+    let count = 0;
+    pendingItems.forEach(record => {
+      updateBorrowApply(record.sn, { flowStatus: '\u5df2\u5b8c\u6210' });
+      try {
+        const apSn = `AP-${String((approvalStore.instances?.length || 0) + 1).padStart(3, '0')}`;
+        const inst = {
+          id: apSn, type: 'borrow' as const, flowId: '', flowName: '\u501f\u9605\u5ba1\u6279',
+          archiveCode: record.ano || '', archiveTitle: record.title || '',
+          category: '', applicant: record.borrower || '',
+          applyDate: record.applyDate || '', currentLevel: 1,
+          steps: [{ level: 1, name: '\u7ba1\u7406\u5458\u5ba1\u6279', mode: 'single' as const, approvers: ['\u8d75\u521a'], results: [], status: 'pending' as const }],
+          status: 'pending' as const, cc: [], ccRead: [], finishTime: '',
+        };
+        approvalStore.addInstance(inst);
+        updateBorrowApply(record.sn, { approvalId: apSn } as any);
+        approvalStore.submitApproval(apSn, 1, { approver: '\u8d75\u521a', action: 'approved', comment: '\u540c\u610f\u501f\u9605', time: new Date().toLocaleString('zh-CN') });
+      } catch (_e) { /* ignore */ }
+      const ledgerItem = ledger.find(a => a.code === record.ano);
+      if (ledgerItem) {
+        store.updateLedgerItem(ledgerItem.sn, { borrowStatus: '\u501f\u51fa', borrower: record.borrower });
+      }
+      count++;
+    });
+    message.success(`\u5df2\u6279\u51c6 ${count} \u6761\u501f\u9605\u7533\u8bf7`);
+    setSelectedRowKeys([]);
+  };
+
+  const handleBatchDelete = () => {
+    let count = 0;
+    selectedRowKeys.forEach((key) => { deleteBorrowApply(String(key)); count++; });
+    message.success(`\u5df2\u5220\u9664 ${count} \u6761\u8bb0\u5f55`);
+    setSelectedRowKeys([]);
+  };
+
   const onSelectArchive = (code: string) => {
     const arch = ledger.find((a) => a.code === code);
     if (arch) {
@@ -203,7 +258,33 @@ const BorrowingList: React.FC<Props> = ({ type, title }) => {
             <Button type="primary" icon={<PlusOutlined />}
               onClick={() => { setEditingItem(null); form.resetFields(); setDrawerOpen(true); }}>新建借阅申请</Button>
           )}
-          <Button icon={<ExportOutlined />}>导出</Button>
+          <Button icon={<ExportOutlined />} onClick={() => {
+            if (filteredData.length === 0) { message.warning('无数据可导出'); return; }
+            const cols = [
+              { title: '借阅编号', dataIndex: 'sn' },
+              { title: '流程状态', dataIndex: 'flowStatus' },
+              { title: '借阅人', dataIndex: 'borrower' },
+              { title: '借阅类型', dataIndex: 'type' },
+              { title: '档案类型', dataIndex: 'archiveType' },
+              { title: '档案号', dataIndex: 'ano' },
+              { title: '档案标题', dataIndex: 'title' },
+              { title: '密级', dataIndex: 'secLv' },
+              { title: '申请日期', dataIndex: 'applyDate' },
+              { title: '预计归还', dataIndex: 'returnDate' },
+            ];
+            exportToExcel(filteredData as any, cols, `${title}_${new Date().toISOString().slice(0, 10)}`);
+            message.success(`已导出 ${filteredData.length} 条记录`);
+          }}>导出</Button>
+          {selectedRowKeys.length > 0 && type === 'pending' && (
+            <Popconfirm title={`确定批量批准 ${selectedRowKeys.length} 条？`} onConfirm={handleBatchApprove}>
+              <Button type="primary" icon={<CheckCircleOutlined />}>批量批准({selectedRowKeys.length})</Button>
+            </Popconfirm>
+          )}
+          {selectedRowKeys.length > 0 && type !== 'pending' && type !== 'return' && (
+            <Popconfirm title={`确定删除选中的 ${selectedRowKeys.length} 条？`} onConfirm={handleBatchDelete}>
+              <Button danger icon={<DeleteOutlined />}>批量删除({selectedRowKeys.length})</Button>
+            </Popconfirm>
+          )}
         </div>
         <div className="toolbar-right">
           {type !== 'electronic' && type !== 'physical' && type !== 'apply' && (
@@ -302,7 +383,14 @@ const BorrowingList: React.FC<Props> = ({ type, title }) => {
       )}
 
       <Table columns={columns} dataSource={filteredData} rowKey="sn" scroll={{ x: 'max-content' }}
-        pagination={{ pageSize: 10, showTotal: (t) => `共 ${t} 条` }} size="middle" />
+        rowSelection={{
+          selectedRowKeys,
+          onChange: (keys) => setSelectedRowKeys(keys),
+          getCheckboxProps: (record) => ({
+            disabled: type === 'pending' ? record.flowStatus !== '\u5ba1\u6279\u4e2d' : false,
+          }),
+        }}
+        pagination={{ pageSize: 10, showTotal: (t) => `\u5171 ${t} \u6761` }} size="middle" />
 
       {/* Form Drawer */}
       <Drawer title={editingItem ? '编辑借阅申请' : '新建借阅申请'} open={drawerOpen}
@@ -393,14 +481,40 @@ const BorrowingList: React.FC<Props> = ({ type, title }) => {
               <Button type="primary" icon={<CheckCircleOutlined />}
                 onClick={() => {
                   updateBorrowApply(detailItem.sn, { flowStatus: '已完成' });
-                  if (detailItem.approvalId) {
-                    const inst = approvalStore.instances.find(i => i.id === detailItem.approvalId);
+                  // Create approval instance if missing
+                  let approvalId = detailItem.approvalId;
+                  if (!approvalId) {
+                    try {
+                      const apSn = `AP-${String((approvalStore.instances?.length || 0) + 1).padStart(3, '0')}`;
+                      approvalId = apSn;
+                      const inst = {
+                        id: apSn, type: 'borrow' as const, flowId: '', flowName: '借阅审批',
+                        archiveCode: detailItem.ano || '', archiveTitle: detailItem.title || '',
+                        category: '', applicant: detailItem.borrower || '',
+                        applyDate: detailItem.applyDate || '', currentLevel: 1,
+                        steps: [{
+                          level: 1, name: '管理员审批', mode: 'single' as const,
+                          approvers: ['赵刚'], results: [], status: 'pending' as const,
+                        }],
+                        status: 'pending' as const, cc: [], ccRead: [], finishTime: '',
+                      };
+                      approvalStore.addInstance(inst);
+                      updateBorrowApply(detailItem.sn, { approvalId: apSn } as any);
+                    } catch (_e) { /* ignore */ }
+                  }
+                  if (approvalId) {
+                    const inst = approvalStore.instances.find(i => i.id === approvalId);
                     if (inst) {
                       approvalStore.submitApproval(inst.id, inst.currentLevel, {
                         approver: '赵刚', action: 'approved', comment: '同意借阅',
                         time: new Date().toLocaleString('zh-CN'),
                       });
                     }
+                  }
+                  // Update ledger borrow status
+                  const ledgerItem = ledger.find(a => a.code === detailItem.ano);
+                  if (ledgerItem) {
+                    store.updateLedgerItem(ledgerItem.sn, { borrowStatus: '借出', borrower: detailItem.borrower });
                   }
                   setDetailItem({ ...detailItem, flowStatus: '已完成' });
                   message.success('已批准');
@@ -423,6 +537,70 @@ const BorrowingList: React.FC<Props> = ({ type, title }) => {
             </div>
           )}
         </>)}
+      </Drawer>
+
+      {/* Audit Record Drawer */}
+      <Drawer title="审核进度" open={auditOpen}
+        onClose={() => { setAuditOpen(false); setAuditItem(null); }} width={550}>
+        {auditItem && (
+          <div>
+            <div style={{ marginBottom: 16, padding: 12, background: '#fafafa', borderRadius: 8 }}>
+              <div style={{ fontSize: 13, color: '#8c8c8c' }}>
+                {auditItem.id} · {auditItem.flowName}
+              </div>
+              <div style={{ fontSize: 15, fontWeight: 600, margin: '4px 0' }}>{auditItem.archiveTitle}</div>
+              <div>档案号：{auditItem.archiveCode} · 申请人：{auditItem.applicant} · {auditItem.applyDate}</div>
+              <div style={{ marginTop: 4 }}>
+                状态：<Tag color={auditItem.status === 'approved' ? 'green' : auditItem.status === 'rejected' ? 'red' : 'orange'}>
+                  {auditItem.status === 'approved' ? '已通过' : auditItem.status === 'rejected' ? '已驳回' : '审批中'}
+                </Tag>
+              </div>
+            </div>
+            {auditItem.type === 'borrow' && (() => {
+              const borrowRecord = borrowApply.find(b => b.approvalId === auditItem.id || b.ano === auditItem.archiveCode);
+              if (!borrowRecord) return null;
+              return (
+                <Descriptions column={2} bordered size="small" style={{ marginTop: 12 }}>
+                  <Descriptions.Item label="借阅编号">{borrowRecord.sn}</Descriptions.Item>
+                  <Descriptions.Item label="借阅人">{borrowRecord.borrower}</Descriptions.Item>
+                  <Descriptions.Item label="借阅类型">{borrowRecord.type}</Descriptions.Item>
+                  <Descriptions.Item label="档案类型">{borrowRecord.archiveType || '-'}</Descriptions.Item>
+                  <Descriptions.Item label="申请日期">{borrowRecord.applyDate}</Descriptions.Item>
+                  <Descriptions.Item label="预计归还">{borrowRecord.returnDate}</Descriptions.Item>
+                </Descriptions>
+              );
+            })()}
+            <div style={{ fontWeight: 500, marginBottom: 8 }}>审批时间线</div>
+            <Timeline
+              items={auditItem.steps.map((step) => ({
+                color: step.status === 'approved' ? 'green' : step.status === 'rejected' ? 'red' : 'blue',
+                children: (
+                  <div>
+                    <div style={{ fontWeight: 500 }}>
+                      第{step.level}级 · {step.name}
+                      <Tag color={step.status === 'approved' ? 'green' : step.status === 'rejected' ? 'red' : 'orange'} style={{ marginLeft: 8 }}>
+                        {step.status === 'approved' ? '已通过' : step.status === 'rejected' ? '已驳回' : '待审批'}
+                      </Tag>
+                      <Tag style={{ marginLeft: 4 }}>{step.mode === 'joint' ? '会审' : '单审'}</Tag>
+                    </div>
+                    <div style={{ fontSize: 12, color: '#8c8c8c' }}>审批人：{step.approvers.join('、')}</div>
+                    {step.results.length === 0 && <div style={{ fontSize: 12, color: '#bbb' }}>暂无操作</div>}
+                    {step.results.map((r, i) => (
+                      <div key={i} style={{ fontSize: 12, marginTop: 6, padding: '4px 8px', background: '#fafafa', borderRadius: 4 }}>
+                        <b>{r.approver}</b>
+                        <Tag color={r.action === 'approved' ? 'green' : 'red'} style={{ marginLeft: 8 }}>
+                          {r.action === 'approved' ? '通过' : '驳回'}
+                        </Tag>
+                        <span style={{ color: '#8c8c8c', marginLeft: 8 }}>{r.time}</span>
+                        {r.comment && <div style={{ color: '#595959', marginTop: 2 }}>意见：{r.comment}</div>}
+                      </div>
+                    ))}
+                  </div>
+                ),
+              }))}
+            />
+          </div>
+        )}
       </Drawer>
     </div>
   );

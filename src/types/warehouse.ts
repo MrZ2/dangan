@@ -1,4 +1,3 @@
-import type { FileAttachment } from './archive';
 
 /** 库房 */
 export interface Warehouse {

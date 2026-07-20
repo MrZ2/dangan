@@ -39,6 +39,8 @@ export interface ArchiveLedger {
   submitter: string;
   submitTime: string;
   updateTime: string;
+  approvalStatus?: string;  // 审批状态：待审批/已通过/已驳回
+  approvalId?: string;       // 关联审批实例ID
   files: FileAttachment[];
 }
 
@@ -78,6 +80,8 @@ export interface PreArchive {
   status: string;
   submitTime: string;
   updateTime: string;
+  approvalStatus?: string;  // 审批状态：审批中/已通过/已驳回
+  approvalId?: string;       // 关联审批实例ID
   files: FileAttachment[];
 }
 
@@ -146,8 +150,12 @@ export interface ReceiveArchive {
   cat1: string;
   cat2: string;
   copies: number;
+  status: string;
   submitter: string;
   submitTime: string;
   updateTime: string;
+  approvalStatus?: string;  // 审批状态：审批中/已通过/已驳回
+  approvalId?: string;       // 关联审批实例ID
+  preArchiveSn?: string;     // 来源预归档流水号
   files: FileAttachment[];
 }
